@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LuxOptic – Tienda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════════════════════════════════
+       VARIABLES GLOBALES
+       Toda la paleta morado/lila centralizada. Cambiar un valor
+       aquí lo propaga a todo el sitio automáticamente.
+    ═══════════════════════════════════════════════════════════ */
+    :root {
+      --mp:   #0f0520;   /* morado profundo — fondo base */
+      --m900: #1e0a3c;
+      --m700: #3b0f6e;
+      --l600: #6d28d9;   /* lila principal */
+      --l400: #9333ea;
+      --l300: #c084fc;
+      --l200: #d8b4fe;
+      --l100: #ede9fe;
+      --ac:   #e879f9;   /* acento fucsia */
+      --b:    #ffffff;
+      --b75:  rgba(255,255,255,0.75);
+      --b50:  rgba(255,255,255,0.50);
+      --b40:  rgba(255,255,255,0.40);
+      --b15:  rgba(255,255,255,0.15);
+      --borde: rgba(192,132,252,0.28);
+      --card:  rgba(255,255,255,0.04);
+      --ft:   'Playfair Display', serif;
+      --fc:   'Nunito', sans-serif;
+      --ease: cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    /* ── Reset ── */
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--fc);
+      background: var(--mp);
+      color: var(--b);
+      overflow-x: hidden;
+      /* overflow-x: hidden → impide scroll horizontal por animaciones
+         que empiezan fuera del viewport */
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       NAVBAR — fija, con glassmorphism
+    ═══════════════════════════════════════════════════════════ */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.1rem 5%;
+      background: rgba(15,5,32,0.82);
+      backdrop-filter: blur(16px);
+      /* backdrop-filter: blur → "cristal esmerilado":
+         desenfoca el contenido que hay detrás de la barra */
+      border-bottom: 1px solid var(--borde);
+      transition: background 0.3s ease;
+    }
+
+    .nav__marca {
+      font-family: var(--ft);
+      font-size: 1.5rem;
+      letter-spacing: 0.06em;
+      color: var(--b);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .nav__marca span { color: var(--l300); }
+
+    .nav__menu { display: flex; gap: 2rem; list-style: none; }
+    .nav__menu a, .nav__menu button {
+      color: var(--b75);
+      text-decoration: none;
+      font-size: 0.83rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: color 0.25s;
+      background: none; border: none;
+      font-family: var(--fc);
+      cursor: pointer;
+    }
+    .nav__menu a:hover,
+    .nav__menu button:hover { color: var(--b); }
+    .nav__menu .activo { color: var(--l300); border-bottom: 1px solid var(--l300); padding-bottom: 2px; }
+
+    /* Carrito en navbar */
+    .nav__carrito {
+      position: relative;
+      background: none; border: none;
+      color: var(--b75); cursor: pointer;
+      font-size: 1.2rem;
+      transition: color 0.25s;
+    }
+    .nav__carrito:hover { color: var(--b); }
+    .nav__carrito-badge {
+      position: absolute;
+      top: -6px; right: -6px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--ac);
+      /* background: acento fucsia para que el badge resalte */
+      font-size: 0.6rem;
+      font-family: var(--fc);
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--b);
+    }
+
+    /* Hamburguesa móvil */
+    .nav__toggle {
+      display: none;
+      flex-direction: column; gap: 5px;
+      cursor: pointer; background: none; border: none; padding: 4px;
+    }
+    .nav__toggle span {
+      display: block; width: 24px; height: 2px;
+      background: var(--l200); border-radius: 2px;
+      transition: transform 0.3s, opacity 0.3s;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       SISTEMA SPA — dos páginas: hero y tienda
+       .pagina: oculto por defecto
+       .pagina--activa: visible con fade-in
+    ═══════════════════════════════════════════════════════════ */
+    .pagina {
+      display: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .pagina--activa {
+      display: block;
+      opacity: 1;
+      animation: fadeIn 0.4s ease both;
+      /* fadeIn → la página nueva aparece suavemente al activarse */
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ██  PÁGINA 1: HERO SECTION  ██
+    ═══════════════════════════════════════════════════════════ */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7rem 5% 4rem;
+      overflow: hidden;
+    }
+
+    /* Fondo multicapa morado/lila */
+    .hero__fondo {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 100% 80% at 10% 10%, rgba(109,40,217,0.55) 0%, transparent 55%),
+        radial-gradient(ellipse 80% 100% at 90% 90%, rgba(147,51,234,0.50) 0%, transparent 55%),
+        radial-gradient(ellipse 60% 60% at 50% 50%, rgba(192,132,252,0.18) 0%, transparent 60%),
+        linear-gradient(165deg, var(--mp) 0%, var(--m900) 40%, var(--m700) 100%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* Cuadrícula de puntos */
+    .hero__grid {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(circle, rgba(192,132,252,0.18) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none; z-index: 1;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 20%, transparent 80%);
+      /* mask-image → desvanece el patrón hacia los bordes para que
+         no parezca recortado bruscamente */
+    }
+
+    /* Líneas de luz diagonales */
+    .hero__lineas {
+      position: absolute; inset: 0;
+      pointer-events: none; z-index: 1; overflow: hidden;
+    }
+    .hero__lineas::before, .hero__lineas::after {
+      content: ''; position: absolute;
+      width: 1px; height: 130%;
+      background: linear-gradient(to bottom, transparent, rgba(192,132,252,0.3), transparent);
+      animation: lineaFlota 8s ease-in-out infinite alternate;
+    }
+    .hero__lineas::before { left: 28%; top: -15%; animation-delay: 0s; }
+    .hero__lineas::after  { right: 28%; top: -15%; animation-delay: 3s; }
+
+    /* Contenido del hero */
+    .hero__contenido {
+      position: relative; z-index: 10;
+      text-align: center; width: 100%; max-width: 1100px;
+      display: flex; flex-direction: column; align-items: center; gap: 2.5rem;
+    }
+
+    .hero__etiqueta {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(109,40,217,0.25);
+      border: 1px solid rgba(192,132,252,0.40);
+      backdrop-filter: blur(10px);
+      color: var(--l200); font-size: 0.72rem;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      padding: 0.45rem 1.3rem; border-radius: 999px;
+      animation: aparecerAbajo 0.7s ease both;
+    }
+    .hero__etiqueta-punto {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--ac); animation: parpadeo 2s ease-in-out infinite;
+    }
+
+    .hero__titulo {
+      font-family: var(--ft);
+      font-size: clamp(4rem, 11vw, 9rem);
+      /* clamp → escala fluida: mínimo 4rem en móvil, máximo 9rem en escritorio */
+      font-weight: 900; line-height: 0.95; letter-spacing: -0.02em;
+      animation: aparecerAbajo 0.8s ease 0.15s both;
+    }
+    .hero__titulo-gradiente {
+      background: linear-gradient(110deg, var(--l200), var(--ac), var(--l300));
+      -webkit-background-clip: text; background-clip: text;
+      /* background-clip: text → el gradiente colorea solo los píxeles
+         de las letras, como si el texto fuera una ventana */
+      -webkit-text-fill-color: transparent;
+    }
+    .hero__titulo-sub {
+      display: block; font-size: 0.3em; font-style: italic;
+      font-weight: 400; letter-spacing: 0.25em;
+      color: var(--l300); margin-top: 0.4em;
+    }
+
+    .hero__descripcion {
+      font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+      color: var(--b75); line-height: 1.8; max-width: 520px;
+      animation: aparecerAbajo 0.8s ease 0.3s both;
+    }
+
+    /* Botón "Saber más" */
+    .hero__boton {
+      display: inline-flex; align-items: center; gap: 0.7rem;
+      padding: 1rem 2.8rem;
+      background: linear-gradient(135deg, var(--l600), var(--l400), var(--ac));
+      background-size: 200% auto;
+      /* background-size: 200% → el gradiente es doble del ancho;
+         deslizarlo en hover cambia los colores sin recalcular nada */
+      color: var(--b); font-family: var(--fc);
+      font-size: 0.9rem; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      border: none; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 6px 28px rgba(109,40,217,0.55);
+      transition: background-position 0.5s ease, transform 0.28s var(--ease), box-shadow 0.28s ease;
+      animation: aparecerAbajo 0.8s ease 0.45s both, pulsoBrillo 3.5s ease-in-out 2s infinite;
+    }
+    .hero__boton:hover {
+      background-position: right center;
+      transform: translateY(-5px) scale(1.05);
+      box-shadow: 0 16px 40px rgba(109,40,217,0.65), 0 0 0 12px rgba(147,51,234,0.14);
+    }
+    .hero__boton:active { transform: translateY(1px) scale(0.97); }
+    .hero__boton-flecha { transition: transform 0.3s var(--ease); }
+    .hero__boton:hover .hero__boton-flecha { transform: translateX(5px); }
+
+    /* Esquema óptico (igual que versión anterior) */
+    .hero__esquema {
+      position: relative; z-index: 10;
+      width: 100%; max-width: 900px;
+      animation: aparecerAbajo 0.9s ease 0.6s both;
+    }
+    .esquema__titulo {
+      text-align: center; font-size: 0.7rem;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--l300); margin-bottom: 1.4rem;
+    }
+    .esquema__caja {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--borde); border-radius: 20px;
+      padding: 2rem 2.5rem; backdrop-filter: blur(12px);
+      position: relative; overflow: hidden;
+    }
+    .esquema__caja::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--l300), transparent);
+    }
+    .esquema__diagrama {
+      display: flex; align-items: center; justify-content: center;
+      gap: 0; margin-bottom: 1.8rem; flex-wrap: nowrap;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .esquema__diagrama::-webkit-scrollbar { display: none; }
+    .esquema__componente {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 0.5rem; flex-shrink: 0;
+    }
+    .esquema__icono { display: flex; align-items: center; justify-content: center; }
+    .esquema__label {
+      font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--l200); text-align: center; max-width: 80px;
+    }
+    .esquema__conector {
+      height: 1px; flex: 1; min-width: 20px; max-width: 60px;
+      background: linear-gradient(90deg, var(--l600), var(--l300), var(--l600));
+      position: relative; top: -12px; opacity: 0.6;
+    }
+    .esquema__rayo {
+      height: 2px; flex: 1; min-width: 30px; max-width: 80px;
+      position: relative; top: -12px; overflow: hidden;
+    }
+    .esquema__rayo::after {
+      content: ''; display: block; height: 100%;
+      background: linear-gradient(90deg, transparent, var(--ac), transparent);
+      animation: rayoViaja 2s linear infinite;
+    }
+    .esquema__propiedades {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      /* auto-fit + minmax → columnas automáticas responsivas:
+         tantas como quepan de mínimo 120px, sin media queries */
+      gap: 1px; background: var(--borde);
+      border-radius: 12px; overflow: hidden; border: 1px solid var(--borde);
+    }
+    .esquema__prop {
+      background: rgba(15,5,32,0.6); padding: 0.9rem 1rem;
+      display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
+      transition: background 0.25s ease;
+    }
+    .esquema__prop:hover { background: rgba(109,40,217,0.25); }
+    .esquema__prop-icono { font-size: 1.3rem; }
+    .esquema__prop-nombre { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--l200); text-align: center; }
+    .esquema__prop-valor  { font-family: var(--ft); font-size: 1rem; font-weight: 700; }
+    .esquema__prop-desc   { font-size: 0.62rem; color: var(--b40); text-align: center; line-height: 1.4; }
+    .esquema__indicadores { display: flex; justify-content: center; gap: 1rem; margin-top: 1.4rem; flex-wrap: wrap; }
+    .esquema__ind { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.68rem; letter-spacing: 0.1em; color: var(--b75); }
+    .esquema__ind-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .esquema__ind-dot--uv   { background: #60a5fa; }
+    .esquema__ind-dot--pol  { background: var(--ac); }
+    .esquema__ind-dot--hd   { background: #4ade80; }
+    .esquema__ind-dot--blue { background: #fb923c; }
+
+    /* Indicador de scroll */
+    .hero__scroll {
+      position: absolute; bottom: 2rem; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+      z-index: 10; animation: aparecerAbajo 1s ease 1.2s both;
+    }
+    .hero__scroll-texto { font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--b40); }
+    .hero__scroll-linea { width: 1px; height: 40px; background: linear-gradient(to bottom, var(--l300), transparent); animation: lineaScroll 2s ease-in-out infinite; }
+
+
+    /* ═══════════════════════════════════════════════════════════
+       ██  PÁGINA 2: TIENDA / CATÁLOGO  ██
+    ═══════════════════════════════════════════════════════════ */
+
+    /* ── Cabecera de la tienda ── */
+    .tienda {
+      padding-top: 80px;
+      /* padding-top → compensa la altura de la navbar fija para
+         que el contenido no quede oculto detrás de ella */
+      min-height: 100vh;
+    }
+
+    .tienda__header {
+      position: relative;
+      text-align: center;
+      padding: 4rem 5% 3rem;
+      overflow: hidden;
+    }
+    .tienda__header::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse 80% 100% at 50% 0%, rgba(109,40,217,0.35) 0%, transparent 65%);
+      pointer-events: none;
+      /* Halo lila desde arriba que da contexto de marca */
+    }
+
+    .tienda__etiqueta {
+      display: inline-block;
+      background: rgba(109,40,217,0.2);
+      border: 1px solid var(--borde);
+      color: var(--l200); font-size: 0.72rem;
+      letter-spacing: 0.16em; text-transform: uppercase;
+      padding: 0.45rem 1.3rem; border-radius: 999px; margin-bottom: 1.2rem;
+      animation: aparecerAbajo 0.6s ease both;
+    }
+
+    .tienda__titulo {
+      font-family: var(--ft);
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 700; line-height: 1.1; margin-bottom: 0.8rem;
+      animation: aparecerAbajo 0.6s ease 0.1s both;
+    }
+    .tienda__titulo span { font-style: italic; font-weight: 400; color: var(--l300); }
+
+    .tienda__subtitulo {
+      color: var(--b75); font-size: 1rem;
+      max-width: 480px; margin: 0 auto; line-height: 1.7;
+      animation: aparecerAbajo 0.6s ease 0.2s both;
+    }
+
+    /* ── Filtros de categoría ── */
+    .tienda__filtros {
+      display: flex; justify-content: center; gap: 0.7rem;
+      flex-wrap: wrap;
+      /* flex-wrap: wrap → los botones saltan de línea si no caben,
+         nunca generan scroll horizontal */
+      padding: 0 5% 2.5rem;
+      animation: aparecerAbajo 0.6s ease 0.3s both;
+    }
+
+    .filtro-btn {
+      padding: 0.5rem 1.4rem; border-radius: 999px;
+      border: 1px solid var(--borde); background: transparent;
+      color: var(--b75); font-family: var(--fc);
+      font-size: 0.8rem; letter-spacing: 0.08em; cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .filtro-btn:hover, .filtro-btn.activo {
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      border-color: transparent; color: var(--b);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(109,40,217,0.4);
+    }
+
+    /* ── Grid de productos ── */
+    .tienda__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      /* auto-fill + minmax → responsivo automático:
+         agrega columnas mientras quepan de mín 290px cada una.
+         En escritorio 3 cols, tablet 2, móvil 1. */
+      gap: 1.8rem;
+      padding: 0 5% 5rem;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    /* ── Tarjeta de producto ── */
+    .tarjeta {
+      background: var(--card);
+      border: 1px solid var(--borde);
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.35s var(--ease), box-shadow 0.35s ease, border-color 0.35s ease;
+      animation: cardIn 0.5s ease both;
+      /* cardIn → cada tarjeta entra desde abajo con ligera escala;
+         los delays se aplican inline para efecto cascada */
+    }
+    .tarjeta:hover {
+      transform: translateY(-10px);
+      /* translateY no afecta el flujo del documento;
+         la tarjeta "flota" sin desplazar las demás */
+      box-shadow: 0 24px 55px rgba(109,40,217,0.35), 0 0 0 1px rgba(192,132,252,0.4);
+      border-color: rgba(192,132,252,0.5);
+    }
+
+    /* Área de imagen / visual del producto */
+    .tarjeta__imagen {
+      position: relative; height: 230px;
+      background: #0a0318;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Overlay degradado inferior — suaviza la transición foto → cuerpo de tarjeta */
+    .tarjeta__imagen::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(109,40,217,0.12) 0%, rgba(15,5,32,0.7) 100%);
+      /* El gradiente oscurece la parte inferior manteniendo
+         la foto visible en el centro sin corte brusco */
+      pointer-events: none; z-index: 1;
+    }
+
+    /* Foto real del producto */
+    .tarjeta__foto {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      /* object-fit: cover → rellena el contenedor recortando
+         los bordes si es necesario, sin deformar la imagen */
+      object-position: center;
+      display: block;
+      transition: transform 0.55s ease;
+    }
+    .tarjeta:hover .tarjeta__foto {
+      transform: scale(1.07);
+      /* Zoom suave al hacer hover — da sensación de profundidad */
+    }
+
+    /* Badges sobre la imagen */
+    .tarjeta__cat {
+      position: absolute; top: 1rem; left: 1rem; z-index: 2;
+      background: rgba(109,40,217,0.78); backdrop-filter: blur(8px);
+      color: var(--b); font-size: 0.65rem; letter-spacing: 0.12em;
+      text-transform: uppercase; padding: 0.28rem 0.85rem;
+      border-radius: 999px; border: 1px solid rgba(192,132,252,0.4);
+    }
+    .tarjeta__oferta {
+      position: absolute; top: 1rem; right: 1rem; z-index: 2;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      /* Gradiente naranja-rojo para destacar visualmente las ofertas */
+      color: var(--b); font-size: 0.65rem; font-weight: 700;
+      padding: 0.28rem 0.8rem; border-radius: 999px;
+    }
+
+    /* Cuerpo de la tarjeta */
+    .tarjeta__cuerpo { padding: 1.4rem 1.5rem 1.5rem; }
+
+    .tarjeta__marca {
+      font-size: 0.65rem; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--l300); margin-bottom: 0.3rem;
+    }
+    .tarjeta__nombre {
+      font-family: var(--ft); font-size: 1.2rem;
+      font-weight: 700; margin-bottom: 0.4rem; line-height: 1.2;
+    }
+    .tarjeta__desc-corta {
+      font-size: 0.82rem; color: var(--b50);
+      margin-bottom: 1rem; line-height: 1.6;
+    }
+
+    /* Selector de colores disponibles */
+    .tarjeta__colores {
+      display: flex; align-items: center; gap: 0.5rem;
+      margin-bottom: 1.1rem;
+    }
+    .tarjeta__colores-label {
+      font-size: 0.65rem; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--b50);
+    }
+    .tarjeta__colores-dots { display: flex; gap: 0.4rem; }
+
+    .color-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: transform 0.2s var(--ease), border-color 0.2s ease;
+      /* Cada punto es clickeable y cambia el color seleccionado */
+    }
+    .color-dot:hover, .color-dot.seleccionado {
+      transform: scale(1.3);
+      border-color: var(--l300);
+      /* Al seleccionar: crece 30% y aparece borde lila */
+    }
+
+    /* Pie de tarjeta: precio + botón añadir */
+    .tarjeta__footer {
+      display: flex; align-items: center; justify-content: space-between;
+      /* space-between → precio izquierda, botón derecha,
+         espacio automático entre ellos */
+    }
+
+    .tarjeta__precio-wrap { display: flex; flex-direction: column; }
+    .tarjeta__precio-antiguo {
+      font-size: 0.75rem; color: var(--b50);
+      text-decoration: line-through;
+      /* line-through → precio tachado para mostrar el descuento */
+      line-height: 1; margin-bottom: 0.15rem;
+    }
+    .tarjeta__precio {
+      font-family: var(--ft); font-size: 1.55rem;
+      font-weight: 700; line-height: 1;
+    }
+    .tarjeta__precio sup {
+      font-size: 0.75rem; vertical-align: super;
+      /* vertical-align: super → el símbolo $ sube a la altura de
+         las letras mayúsculas del número */
+      font-family: var(--fc); font-weight: 400; color: var(--l300);
+    }
+
+    .tarjeta__btn-agregar {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.6rem 1.2rem; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      color: var(--b); font-family: var(--fc);
+      font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 0.06em; cursor: pointer;
+      transition: transform 0.25s var(--ease), box-shadow 0.25s ease;
+      box-shadow: 0 4px 14px rgba(109,40,217,0.45);
+      white-space: nowrap;
+      /* white-space: nowrap → el texto "Agregar" nunca se parte
+         en dos líneas aunque el espacio sea reducido */
+    }
+    .tarjeta__btn-agregar:hover {
+      transform: scale(1.06) translateY(-2px);
+      box-shadow: 0 8px 24px rgba(109,40,217,0.6);
+    }
+    .tarjeta__btn-agregar:active { transform: scale(0.95); }
+
+    /* Botón "Ver detalles" */
+    .tarjeta__btn-detalle {
+      display: block; width: 100%;
+      padding: 0.65rem; margin-top: 0.9rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--borde); border-radius: 10px;
+      color: var(--b75); font-family: var(--fc);
+      font-size: 0.78rem; letter-spacing: 0.08em;
+      cursor: pointer; text-align: center;
+      transition: all 0.25s ease;
+    }
+    .tarjeta__btn-detalle:hover {
+      background: rgba(109,40,217,0.25);
+      border-color: var(--l300); color: var(--b);
+    }
+
+
+    /* ═══════════════════════════════════════════════════════════
+       MODAL DE DETALLE DE PRODUCTO
+       Aparece al hacer clic en "Ver detalles".
+       Cubre toda la pantalla con overlay oscuro.
+    ═══════════════════════════════════════════════════════════ */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(10,3,20,0.85);
+      backdrop-filter: blur(8px);
+      /* backdrop-filter: blur → todo lo que hay detrás del overlay
+         se desenfoca, enfocando la atención en el modal */
+      display: flex; align-items: center; justify-content: center;
+      padding: 1rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-overlay.abierto {
+      opacity: 1; pointer-events: all;
+      /* pointer-events: all → el overlay recibe clics al estar abierto */
+    }
+
+    .modal {
+      background: linear-gradient(145deg, var(--m900), var(--mp));
+      border: 1px solid var(--borde);
+      border-radius: 24px;
+      width: 100%; max-width: 860px;
+      max-height: 90vh;
+      overflow-y: auto;
+      /* overflow-y: auto → si el contenido es muy largo aparece
+         scroll solo dentro del modal, no en toda la página */
+      scrollbar-width: thin;
+      scrollbar-color: var(--l600) transparent;
+      transform: scale(0.92) translateY(20px);
+      transition: transform 0.35s var(--ease);
+      position: relative;
+    }
+    .modal-overlay.abierto .modal {
+      transform: scale(1) translateY(0);
+      /* Al abrir: el modal crece desde 92% a 100% y sube 20px */
+    }
+
+    /* Botón cerrar modal */
+    .modal__cerrar {
+      position: absolute; top: 1.2rem; right: 1.2rem; z-index: 10;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(255,255,255,0.1); border: 1px solid var(--borde);
+      color: var(--b75); font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.25s ease;
+    }
+    .modal__cerrar:hover { background: rgba(232,121,249,0.25); color: var(--b); }
+
+    /* Layout del modal: imagen + info */
+    .modal__grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      /* Dos columnas iguales: visual izquierda, detalles derecha */
+      gap: 0;
+    }
+
+    /* Panel visual (izquierda del modal) */
+    .modal__visual {
+      background: #0a0318;
+      border-radius: 24px 0 0 24px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-start;
+      overflow: hidden; min-height: 400px;
+      position: relative;
+    }
+
+    /* Foto principal del modal */
+    .modal__foto {
+      width: 100%; height: 310px;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      transition: transform 0.5s ease;
+    }
+    .modal__foto:hover { transform: scale(1.04); }
+
+    /* Overlay degradado sobre la foto del modal */
+    .modal__foto-overlay {
+      position: absolute; top: 0; left: 0; right: 0; height: 310px;
+      background: linear-gradient(to bottom, rgba(109,40,217,0.18) 0%, rgba(10,3,24,0.55) 100%);
+      /* Tono lila sutil que mantiene coherencia de marca
+         sin ocultar la foto */
+      pointer-events: none; z-index: 1;
+    }
+
+    /* Galería de miniaturas de colores en el modal */
+    .modal__galeria {
+      display: flex; gap: 0.6rem; flex-wrap: wrap;
+      justify-content: center;
+      padding: 1.2rem 1.5rem; width: 100%; z-index: 2;
+    }
+    .modal__thumb {
+      width: 36px; height: 36px; border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.15);
+      cursor: pointer; overflow: hidden;
+      transition: border-color 0.2s ease, transform 0.2s var(--ease);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.6rem; font-weight: 700; color: rgba(255,255,255,0.7);
+    }
+    .modal__thumb:hover, .modal__thumb.activo {
+      border-color: var(--l300); transform: scale(1.15);
+    }
+
+    /* Panel de información (derecha del modal) */
+    .modal__info {
+      padding: 2.5rem 2rem;
+      display: flex; flex-direction: column; gap: 1.2rem;
+    }
+
+    .modal__cat-badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: rgba(109,40,217,0.25);
+      border: 1px solid rgba(192,132,252,0.4);
+      color: var(--l200); font-size: 0.68rem;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      padding: 0.3rem 1rem; border-radius: 999px;
+      width: fit-content;
+    }
+
+    .modal__nombre {
+      font-family: var(--ft); font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 700; line-height: 1.1;
+    }
+
+    .modal__precio-bloque {
+      display: flex; align-items: baseline; gap: 0.8rem;
+    }
+    .modal__precio-actual {
+      font-family: var(--ft); font-size: 2rem; font-weight: 700;
+    }
+    .modal__precio-actual sup {
+      font-size: 0.9rem; font-family: var(--fc);
+      font-weight: 400; color: var(--l300); vertical-align: super;
+    }
+    .modal__precio-antes {
+      font-size: 1rem; color: var(--b50); text-decoration: line-through;
+    }
+    .modal__ahorro {
+      font-size: 0.75rem; color: #4ade80;
+      background: rgba(74,222,128,0.12);
+      padding: 0.2rem 0.6rem; border-radius: 999px;
+      border: 1px solid rgba(74,222,128,0.25);
+    }
+
+    /* Descripción detallada */
+    .modal__descripcion {
+      font-size: 0.9rem; color: var(--b75); line-height: 1.75;
+      border-top: 1px solid var(--borde); padding-top: 1rem;
+    }
+
+    /* Especificaciones técnicas */
+    .modal__specs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;
+    }
+    .modal__spec {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--borde);
+      border-radius: 10px; padding: 0.6rem 0.8rem;
+    }
+    .modal__spec-nombre {
+      font-size: 0.62rem; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--l200); margin-bottom: 0.2rem;
+    }
+    .modal__spec-valor {
+      font-size: 0.9rem; font-weight: 600; color: var(--b);
+    }
+
+    /* Selector de colores en el modal */
+    .modal__colores-titulo {
+      font-size: 0.72rem; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--b50); margin-bottom: 0.5rem;
+    }
+    .modal__colores-selector { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .modal__color-opcion {
+      display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
+      cursor: pointer;
+    }
+    .modal__color-circulo {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.15);
+      transition: transform 0.2s var(--ease), border-color 0.2s ease;
+    }
+    .modal__color-opcion:hover .modal__color-circulo,
+    .modal__color-opcion.activo .modal__color-circulo {
+      transform: scale(1.25); border-color: var(--l300);
+    }
+    .modal__color-nombre {
+      font-size: 0.58rem; color: var(--b50); text-align: center; max-width: 50px;
+    }
+
+    /* Botones de acción del modal */
+    .modal__acciones { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+
+    .modal__btn-comprar {
+      flex: 1; padding: 0.9rem 1.5rem;
+      background: linear-gradient(135deg, var(--l600), var(--l400), var(--ac));
+      background-size: 200% auto;
+      color: var(--b); font-family: var(--fc);
+      font-size: 0.88rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      border: none; border-radius: 999px; cursor: pointer;
+      transition: background-position 0.5s ease, transform 0.25s var(--ease), box-shadow 0.25s ease;
+      box-shadow: 0 6px 24px rgba(109,40,217,0.5);
+    }
+    .modal__btn-comprar:hover {
+      background-position: right center; transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(109,40,217,0.65);
+    }
+
+    .modal__btn-favorito {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--borde); color: var(--b75);
+      font-size: 1.1rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.25s ease;
+    }
+    .modal__btn-favorito:hover { background: rgba(232,121,249,0.2); color: var(--ac); }
+    .modal__btn-favorito.activo { background: rgba(232,121,249,0.2); color: var(--ac); }
+
+
+    /* ═══════════════════════════════════════════════════════════
+       TOAST NOTIFICACIÓN — aparece al agregar al carrito
+    ═══════════════════════════════════════════════════════════ */
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 2000;
+      background: linear-gradient(135deg, var(--m700), var(--l600));
+      border: 1px solid var(--borde);
+      color: var(--b); padding: 0.85rem 1.5rem;
+      border-radius: 14px; font-size: 0.88rem;
+      display: flex; align-items: center; gap: 0.6rem;
+      transform: translateY(80px); opacity: 0;
+      transition: transform 0.4s var(--ease), opacity 0.4s ease;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      pointer-events: none;
+    }
+    .toast.visible {
+      transform: translateY(0); opacity: 1;
+      /* Al agregar al carrito el toast sube desde abajo y aparece */
+    }
+
+
+    /* ═══════════════════════════════════════════════════════════
+       BANNER INFERIOR DE LA TIENDA
+    ═══════════════════════════════════════════════════════════ */
+    .tienda__banner {
+      margin: 0 5% 5rem;
+      background: linear-gradient(135deg, rgba(109,40,217,0.22), rgba(147,51,234,0.12));
+      border: 1px solid var(--borde); border-radius: 22px;
+      padding: 2.5rem 3rem;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 2rem; flex-wrap: wrap; backdrop-filter: blur(10px);
+    }
+    .tienda__banner h3 { font-family: var(--ft); font-size: clamp(1.3rem, 3vw, 2rem); margin-bottom: 0.4rem; }
+    .tienda__banner p  { color: var(--b75); font-size: 0.9rem; line-height: 1.6; }
+    .tienda__banner-btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.85rem 2.2rem; background: var(--b); color: var(--m700);
+      font-family: var(--fc); font-size: 0.85rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      border: none; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      transition: transform 0.25s var(--ease), box-shadow 0.25s ease;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.2);
+    }
+    .tienda__banner-btn:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 12px 30px rgba(0,0,0,0.3); }
+
+
+    /* ═══════════════════════════════════════════════════════════
+       @KEYFRAMES
+    ═══════════════════════════════════════════════════════════ */
+
+    /* Entrada universal: sube desde abajo y aparece */
+    @keyframes aparecerAbajo {
+      from { opacity:0; transform:translateY(28px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* Fade-in simple para páginas SPA */
+    @keyframes fadeIn {
+      from { opacity:0; }
+      to   { opacity:1; }
+    }
+
+    /* Punto de etiqueta parpadeando */
+    @keyframes parpadeo {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:0.4; transform:scale(0.7); }
+    }
+
+    /* Líneas diagonales flotando */
+    @keyframes lineaFlota {
+      from { transform:translateX(-30px) rotate(10deg); }
+      to   { transform:translateX(30px)  rotate(10deg); }
+    }
+
+    /* Rayo de luz viajando en el conector */
+    @keyframes rayoViaja {
+      from { transform:translateX(-100%); }
+      to   { transform:translateX(100%); }
+    }
+
+    /* Pulso de anillo en el botón hero */
+    @keyframes pulsoBrillo {
+      0%,100% { box-shadow:0 6px 28px rgba(109,40,217,0.55), 0 0 0 0 rgba(147,51,234,0); }
+      50%      { box-shadow:0 6px 28px rgba(109,40,217,0.55), 0 0 0 14px rgba(147,51,234,0.12); }
+    }
+
+    /* Línea de scroll */
+    @keyframes lineaScroll {
+      0%  { transform:scaleY(0); transform-origin:top; opacity:1; }
+      60% { transform:scaleY(1); transform-origin:top; opacity:1; }
+      100%{ transform:scaleY(1); transform-origin:top; opacity:0; }
+    }
+
+    /* Entrada de tarjetas con escala */
+    @keyframes cardIn {
+      from { opacity:0; transform:translateY(36px) scale(0.95); }
+      to   { opacity:1; transform:translateY(0)    scale(1); }
+    }
+
+
+    /* ═══════════════════════════════════════════════════════════
+       RESPONSIVE
+    ═══════════════════════════════════════════════════════════ */
+
+    /* TABLET ≤ 900px */
+    @media (max-width: 900px) {
+      .nav__menu { display: none; }
+      .nav__toggle { display: flex; }
+      .nav--abierto .nav__menu {
+        display: flex; flex-direction: column;
+        position: absolute; top: 100%; left: 0; right: 0;
+        background: rgba(15,5,32,0.97);
+        backdrop-filter: blur(20px);
+        padding: 1.5rem 5%; gap: 1.2rem;
+        border-bottom: 1px solid var(--borde);
+      }
+
+      /* El modal pasa a una sola columna en tablet */
+      .modal__grid { grid-template-columns: 1fr; }
+      .modal__visual { border-radius: 24px 24px 0 0; min-height: auto; }
+      .modal__foto { height: 220px; }
+      .modal__foto-overlay { height: 220px; }
+    }
+
+    /* MÓVIL ≤ 600px */
+    @media (max-width: 600px) {
+      .hero { padding: 6rem 4% 3rem; }
+      .tienda__grid { grid-template-columns: 1fr; }
+      .tienda__banner { flex-direction: column; text-align: center; }
+      .esquema__propiedades { grid-template-columns: repeat(2, 1fr); }
+      .modal__specs { grid-template-columns: 1fr; }
+      .modal__info { padding: 1.5rem 1.2rem; }
+      /* Nuevas secciones responsive */
+      .pagos__grid { grid-template-columns: 1fr; }
+      .pagos__metodos { grid-template-columns: repeat(2,1fr); }
+      .pagos__pasos { gap: 1.5rem; }
+      .pagos__paso:not(:last-child)::after { display: none; }
+      .faq__layout { grid-template-columns: 1fr; }
+      .faq__cats { position: static; flex-direction: row; flex-wrap: wrap; }
+      .chat__panel { right: 1rem; bottom: 5.5rem; width: calc(100vw - 2rem); max-width: 360px; }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       SECCIONES NUEVAS — CABECERA COMPARTIDA
+    ═══════════════════════════════════════════════════════════════ */
+    .sec-header {
+      position: relative; text-align: center;
+      padding: 4.5rem 5% 3rem; overflow: hidden;
+    }
+    .sec-header::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse 80% 100% at 50% 0%,
+        rgba(109,40,217,0.32) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .sec-header__tag {
+      display: inline-block;
+      background: rgba(109,40,217,0.22); border: 1px solid var(--borde);
+      color: var(--l200); font-size: 0.72rem; letter-spacing: 0.18em;
+      text-transform: uppercase; padding: 0.45rem 1.4rem;
+      border-radius: 999px; margin-bottom: 1.2rem;
+      animation: aparecerAbajo 0.6s ease both;
+    }
+    .sec-header__titulo {
+      font-family: var(--ft);
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 700; line-height: 1.1; margin-bottom: 0.8rem;
+      animation: aparecerAbajo 0.6s ease 0.1s both;
+    }
+    .sec-header__titulo em { font-style: italic; font-weight: 400; color: var(--l300); }
+    .sec-header__sub {
+      color: var(--b75); font-size: 1rem; max-width: 500px;
+      margin: 0 auto; line-height: 1.75;
+      animation: aparecerAbajo 0.6s ease 0.2s both;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       PÁGINA 3 — FORMAS DE PAGO & ENTREGA
+    ═══════════════════════════════════════════════════════════════ */
+    .pagos { padding-top: 80px; min-height: 100vh; }
+    .pagos__inner { max-width: 1200px; margin: 0 auto; padding: 0 5% 5rem; }
+
+    /* ── Pasos de compra ── */
+    .pagos__steps-titulo {
+      font-family: var(--ft); font-size: 1.5rem; font-weight: 700;
+      margin-bottom: 2.2rem; text-align: center;
+    }
+    .pagos__steps-titulo em { color: var(--l300); font-style: italic; }
+
+    .pagos__steps {
+      display: flex; align-items: flex-start; justify-content: center;
+      gap: 0; flex-wrap: wrap; margin-bottom: 4rem;
+    }
+    .pagos__step {
+      flex: 1; min-width: 150px; max-width: 210px;
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: 0 0.8rem; position: relative;
+    }
+    /* Flecha entre pasos */
+    .pagos__step:not(:last-child)::after {
+      content: '→'; position: absolute; right: -10px; top: 18px;
+      color: var(--l300); font-size: 1.3rem; line-height: 1;
+    }
+    .pagos__step-num {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--ft); font-size: 1.4rem; font-weight: 700;
+      margin-bottom: 0.7rem;
+      box-shadow: 0 6px 22px rgba(109,40,217,0.5);
+    }
+    .pagos__step-ico  { font-size: 1.9rem; margin-bottom: 0.5rem; }
+    .pagos__step-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem; }
+    .pagos__step-desc { font-size: 0.76rem; color: var(--b50); line-height: 1.5; }
+
+    /* ── Grid: Métodos de pago + Entrega ── */
+    .pagos__grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 2rem; margin-bottom: 2.5rem;
+    }
+    .pagos__bloque {
+      background: var(--card); border: 1px solid var(--borde);
+      border-radius: 22px; padding: 2rem;
+      position: relative; overflow: hidden;
+    }
+    .pagos__bloque::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--l300), transparent);
+    }
+    .pagos__bloque-titulo {
+      font-family: var(--ft); font-size: 1.15rem; font-weight: 700;
+      margin-bottom: 1.4rem; display: flex; align-items: center; gap: 0.5rem;
+    }
+
+    /* Tarjetas de método de pago */
+    .pagos__metodos {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem;
+    }
+    .pagos__metodo {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--borde);
+      border-radius: 14px; padding: 0.9rem 0.6rem;
+      display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+      cursor: default; transition: all 0.25s ease;
+    }
+    .pagos__metodo:hover {
+      background: rgba(109,40,217,0.22); border-color: var(--l300);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 22px rgba(109,40,217,0.3);
+    }
+    .pagos__metodo-ico  { font-size: 1.7rem; }
+    .pagos__metodo-name { font-size: 0.68rem; font-weight: 700; color: var(--b75); text-align: center; }
+    .pagos__metodo-sub  { font-size: 0.6rem; color: var(--b40); text-align: center; line-height: 1.3; }
+
+    /* Tarjetas de delivery (Didi, Uber, etc.) */
+    .pagos__delivery { display: flex; flex-direction: column; gap: 0.85rem; }
+    .pagos__dlv {
+      display: flex; align-items: center; gap: 1rem;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--borde);
+      border-radius: 14px; padding: 1rem 1.2rem;
+      transition: all 0.25s ease; cursor: default;
+    }
+    .pagos__dlv:hover {
+      background: rgba(109,40,217,0.18); border-color: var(--l300);
+      transform: translateX(5px);
+    }
+    .pagos__dlv-logo {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; flex-shrink: 0;
+    }
+    .pagos__dlv-info { flex: 1; }
+    .pagos__dlv-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.15rem; }
+    .pagos__dlv-desc { font-size: 0.74rem; color: var(--b50); line-height: 1.4; }
+    .pagos__dlv-badge {
+      font-size: 0.62rem; padding: 0.22rem 0.75rem; border-radius: 999px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .badge-green  { background: rgba(74,222,128,0.14); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; }
+    .badge-yellow { background: rgba(251,191,36,0.14); border: 1px solid rgba(251,191,36,0.3); color: #fbbf24; }
+    .badge-lila   { background: rgba(168,85,247,0.14); border: 1px solid rgba(168,85,247,0.3); color: #a855f7; }
+
+    /* Barra de seguridad */
+    .pagos__seguridad {
+      display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(109,40,217,0.14), rgba(232,121,249,0.07));
+      border: 1px solid var(--borde); border-radius: 18px;
+      padding: 1.6rem 2rem;
+    }
+    .pagos__seg { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--b75); }
+    .pagos__seg span:first-child { font-size: 1.2rem; }
+
+    /* ═══════════════════════════════════════════════════════════════
+       PÁGINA 4 — FAQ
+    ═══════════════════════════════════════════════════════════════ */
+    .faq { padding-top: 80px; min-height: 100vh; }
+    .faq__inner { max-width: 1100px; margin: 0 auto; padding: 0 5% 5rem; }
+
+    .faq__layout {
+      display: grid; grid-template-columns: 200px 1fr;
+      gap: 2.5rem; align-items: start;
+    }
+
+    /* Panel lateral de categorías */
+    .faq__cats {
+      position: sticky; top: 90px;
+      /* sticky → se ancla cuando el usuario hace scroll,
+         siempre visible junto a las preguntas */
+      display: flex; flex-direction: column; gap: 0.45rem;
+    }
+    .faq__cat {
+      padding: 0.65rem 1.1rem; border-radius: 12px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--b75); font-family: var(--fc); font-size: 0.82rem;
+      text-align: left; cursor: pointer;
+      display: flex; align-items: center; gap: 0.5rem;
+      transition: all 0.22s ease;
+    }
+    .faq__cat:hover { background: rgba(109,40,217,0.15); color: var(--b); }
+    .faq__cat.activo { background: rgba(109,40,217,0.28); border-color: var(--l300); color: var(--l200); }
+
+    /* Acordeón de preguntas */
+    .faq__lista { display: flex; flex-direction: column; gap: 0.75rem; }
+    .faq__item {
+      background: var(--card); border: 1px solid var(--borde);
+      border-radius: 16px; overflow: hidden;
+      transition: border-color 0.25s;
+    }
+    .faq__item.abierto { border-color: rgba(192,132,252,0.55); }
+
+    .faq__pregunta {
+      width: 100%; padding: 1.15rem 1.4rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: none; border: none; color: var(--b);
+      font-family: var(--fc); font-size: 0.92rem; font-weight: 600;
+      text-align: left; cursor: pointer; gap: 1rem;
+      transition: background 0.22s ease;
+    }
+    .faq__pregunta:hover { background: rgba(109,40,217,0.1); }
+
+    .faq__ico {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      background: rgba(109,40,217,0.22); border: 1px solid var(--borde);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 300;
+      transition: transform 0.3s ease, background 0.25s ease;
+    }
+    .faq__item.abierto .faq__ico {
+      transform: rotate(45deg);
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      border-color: transparent;
+    }
+
+    /* Respuesta oculta/visible via max-height */
+    .faq__resp {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.42s ease;
+    }
+    .faq__item.abierto .faq__resp { max-height: 500px; }
+    .faq__resp-inner {
+      padding: 0 1.4rem 1.3rem; padding-top: 0.9rem;
+      font-size: 0.87rem; color: var(--b75); line-height: 1.78;
+      border-top: 1px solid var(--borde);
+    }
+    .faq__resp-inner strong { color: var(--b); }
+    .faq__resp-inner a { color: var(--l300); text-decoration: none; }
+    .faq__resp-inner a:hover { text-decoration: underline; }
+
+    /* CTA al fondo del FAQ */
+    .faq__cta {
+      margin-top: 3rem; text-align: center;
+      background: linear-gradient(135deg, rgba(109,40,217,0.18), rgba(232,121,249,0.09));
+      border: 1px solid var(--borde); border-radius: 22px; padding: 2.5rem 2rem;
+    }
+    .faq__cta h3 { font-family: var(--ft); font-size: 1.7rem; margin-bottom: 0.5rem; }
+    .faq__cta p { color: var(--b75); margin-bottom: 1.5rem; font-size: 0.92rem; }
+    .faq__cta-btn {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      padding: 0.9rem 2.2rem; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      color: var(--b); font-family: var(--fc);
+      font-size: 0.9rem; font-weight: 700; cursor: pointer;
+      transition: transform 0.25s var(--ease), box-shadow 0.25s ease;
+      box-shadow: 0 6px 22px rgba(109,40,217,0.45);
+    }
+    .faq__cta-btn:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(109,40,217,0.6); }
+
+    /* ═══════════════════════════════════════════════════════════════
+       CHATBOT FLOTANTE
+       Botón fijo en esquina inferior derecha.
+       Al hacer clic despliega el panel de conversación.
+    ═══════════════════════════════════════════════════════════════ */
+
+    /* Burbuja de bienvenida */
+    .chat__bubble {
+      position: fixed; bottom: 5.5rem; right: 2rem; z-index: 600;
+      background: rgba(30,10,60,0.96); border: 1px solid var(--borde);
+      color: var(--b); font-size: 0.8rem; padding: 0.65rem 1.1rem;
+      border-radius: 14px 14px 4px 14px; max-width: 190px;
+      backdrop-filter: blur(14px); line-height: 1.4;
+      animation: aparecerAbajo 0.5s ease 2s both;
+      pointer-events: none;
+    }
+    /* Cola de la burbuja */
+    .chat__bubble::after {
+      content: ''; position: absolute; bottom: -7px; right: 16px;
+      width: 14px; height: 7px;
+      background: rgba(30,10,60,0.96);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+
+    /* Botón flotante */
+    .chat__fab {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 601;
+      width: 62px; height: 62px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--l600), var(--ac));
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.55rem;
+      box-shadow: 0 6px 28px rgba(109,40,217,0.65);
+      transition: transform 0.3s var(--ease), box-shadow 0.3s ease;
+      animation: pulsoBrillo 3.5s ease-in-out 2s infinite;
+    }
+    .chat__fab:hover { transform: scale(1.1); }
+    .chat__fab.open  { transform: rotate(15deg) scale(1.05); }
+
+    /* Panel del chat */
+    .chat__panel {
+      position: fixed; bottom: 6rem; right: 2rem; z-index: 598;
+      width: 360px;
+      background: linear-gradient(160deg, var(--m900), var(--mp));
+      border: 1px solid var(--borde); border-radius: 24px;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 24px 65px rgba(0,0,0,0.55);
+      transform: scale(0.88) translateY(24px);
+      transform-origin: bottom right;
+      opacity: 0; pointer-events: none;
+      transition: transform 0.38s var(--ease), opacity 0.32s ease;
+    }
+    .chat__panel.open {
+      transform: scale(1) translateY(0);
+      opacity: 1; pointer-events: all;
+    }
+
+    /* Cabecera del chat */
+    .chat__head {
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      padding: 1rem 1.3rem;
+      display: flex; align-items: center; gap: 0.8rem;
+    }
+    .chat__head-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+    }
+    .chat__head-name  { font-weight: 700; font-size: 0.92rem; }
+    .chat__head-state {
+      font-size: 0.72rem; color: rgba(255,255,255,0.82);
+      display: flex; align-items: center; gap: 0.35rem;
+    }
+    .chat__head-state::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%; background: #4ade80;
+    }
+    /* Botón limpiar historial */
+    .chat__head-clear {
+      margin-left: auto; background: rgba(255,255,255,0.15);
+      border: none; color: var(--b75); font-size: 0.68rem; font-family: var(--fc);
+      padding: 0.3rem 0.7rem; border-radius: 999px; cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .chat__head-clear:hover { background: rgba(255,255,255,0.3); color: var(--b); }
+
+    /* Área de mensajes */
+    .chat__msgs {
+      height: 310px; overflow-y: auto;
+      padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;
+      scrollbar-width: thin; scrollbar-color: var(--l600) transparent;
+    }
+    .chat__msgs::-webkit-scrollbar { width: 4px; }
+    .chat__msgs::-webkit-scrollbar-thumb { background: var(--l600); border-radius: 4px; }
+
+    /* Mensajes */
+    .msg {
+      display: flex; align-items: flex-end; gap: 0.45rem;
+      animation: aparecerAbajo 0.3s ease both;
+    }
+    .msg--bot { justify-content: flex-start; }
+    .msg--usr { justify-content: flex-end; }
+
+    .msg__av {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+    }
+    .msg__b {
+      max-width: 80%; padding: 0.65rem 1rem;
+      border-radius: 16px; font-size: 0.84rem; line-height: 1.55;
+    }
+    .msg--bot .msg__b {
+      background: rgba(255,255,255,0.08); border: 1px solid var(--borde);
+      border-bottom-left-radius: 4px;
+      /* Radio 4px en la esquina junto al avatar simula
+         la "cola" del bocadillo de diálogo */
+      color: var(--b);
+    }
+    .msg--usr .msg__b {
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      border-bottom-right-radius: 4px; color: var(--b);
+    }
+
+    /* Chips de respuestas rápidas */
+    .chat__chips {
+      display: flex; flex-wrap: wrap; gap: 0.4rem;
+      padding: 0 1rem 0.6rem;
+    }
+    .chip {
+      padding: 0.38rem 0.9rem; border-radius: 999px;
+      border: 1px solid var(--borde); background: rgba(109,40,217,0.14);
+      color: var(--l200); font-size: 0.74rem; cursor: pointer;
+      transition: all 0.2s ease; font-family: var(--fc);
+    }
+    .chip:hover { background: rgba(109,40,217,0.4); border-color: var(--l300); color: var(--b); }
+
+    /* Animación "escribiendo…" */
+    .typing { display: flex; align-items: center; gap: 4px; padding: 0.45rem 0.8rem; }
+    .typing span {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--l300); display: block;
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+      30%          { transform: translateY(-7px); opacity: 1; }
+    }
+
+    /* Input de texto */
+    .chat__foot {
+      padding: 0.75rem 1rem; border-top: 1px solid var(--borde);
+      display: flex; gap: 0.5rem; align-items: center;
+    }
+    .chat__inp {
+      flex: 1; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--borde); border-radius: 999px;
+      padding: 0.58rem 1.1rem; color: var(--b);
+      font-family: var(--fc); font-size: 0.83rem; outline: none;
+      transition: border-color 0.25s ease;
+    }
+    .chat__inp:focus { border-color: var(--l300); }
+    .chat__inp::placeholder { color: var(--b40); }
+    .chat__send {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--l600), var(--l400));
+      border: none; cursor: pointer; color: var(--b); font-size: 0.95rem;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: transform 0.22s var(--ease);
+    }
+    .chat__send:hover { transform: scale(1.15) rotate(-12deg); }
+
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════
+       NAVBAR
+  ═══════════════════════════════════════════════ -->
+  <nav class="nav" id="nav">
+    <a class="nav__marca" onclick="mostrarPagina('hero')" style="cursor:pointer">
+      Lux<span>Optic</span>
+    </a>
+
+    <button class="nav__toggle" id="navToggle" aria-label="Abrir menú">
+      <span></span><span></span><span></span>
+    </button>
+
+    <ul class="nav__menu">
+      <li><button class="activo" id="nav-hero"    onclick="mostrarPagina('hero')">Inicio</button></li>
+      <li><button id="nav-tienda" onclick="mostrarPagina('tienda')">Colección</button></li>
+      <li><button id="nav-pagos"  onclick="mostrarPagina('pagos')">💳 Pagos</button></li>
+      <li><button id="nav-faq"    onclick="mostrarPagina('faq')">❓ FAQ</button></li>
+      <li><button onclick="abrirChat()" style="color:var(--ac)">🤖 Asesor</button></li>
+    </ul>
+
+    <!-- Ícono de carrito con badge contador -->
+    <button class="nav__carrito" id="navCarrito" onclick="mostrarPagina('tienda')">
+      🛒
+      <span class="nav__carrito-badge" id="carritoContador">0</span>
+    </button>
+  </nav>
+
+
+  <!-- ═══════════════════════════════════════════════
+       PÁGINA 1: HERO SECTION
+  ═══════════════════════════════════════════════ -->
+  <div id="pag-hero" class="pagina pagina--activa">
+    <section class="hero">
+
+      <div class="hero__fondo"></div>
+      <div class="hero__grid"></div>
+      <div class="hero__lineas"></div>
+
+      <div class="hero__contenido">
+
+        <div class="hero__etiqueta">
+          <span class="hero__etiqueta-punto"></span>
+          Expertos en visión desde 1998
+        </div>
+
+        <h1 class="hero__titulo">
+          <span class="hero__titulo-gradiente">LuxOptic</span>
+          <span class="hero__titulo-sub">Claridad · Estilo · Precisión</span>
+        </h1>
+
+        <p class="hero__descripcion">
+          Tecnología óptica de vanguardia fusionada con diseño de lujo.
+          Descubre marcos que transforman tu visión y tu imagen.
+        </p>
+
+        <!-- Al hacer clic muestra la tienda sin recargar la página -->
+        <button class="hero__boton" onclick="mostrarPagina('tienda')">
+          Saber más
+          <svg class="hero__boton-flecha" width="17" height="17" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </button>
+
+      </div>
+
+      <!-- Esquema óptico -->
+      <div class="hero__esquema">
+        <p class="esquema__titulo">Diagrama del sistema óptico</p>
+        <div class="esquema__caja">
+
+          <div class="esquema__diagrama">
+            <!-- OJO -->
+            <div class="esquema__componente">
+              <div class="esquema__icono">
+                <svg width="54" height="54" viewBox="0 0 54 54" fill="none">
+                  <circle cx="27" cy="27" r="26" stroke="rgba(192,132,252,0.4)" stroke-width="1"/>
+                  <path d="M8 27 Q27 8 46 27 Q27 46 8 27Z" fill="rgba(109,40,217,0.3)" stroke="#c084fc" stroke-width="1.5"/>
+                  <circle cx="27" cy="27" r="10" fill="rgba(109,40,217,0.5)" stroke="#a855f7" stroke-width="1.5"/>
+                  <circle cx="27" cy="27" r="5" fill="#6d28d9"/>
+                  <circle cx="27" cy="27" r="2" fill="#0f0520"/>
+                  <circle cx="30" cy="24" r="1.5" fill="rgba(255,255,255,0.7)"/>
+                </svg>
+              </div>
+              <span class="esquema__label">Ojo / Retina</span>
+            </div>
+            <div class="esquema__conector"></div>
+            <!-- CÓRNEA -->
+            <div class="esquema__componente">
+              <div class="esquema__icono">
+                <svg width="36" height="54" viewBox="0 0 36 54" fill="none">
+                  <path d="M18 2 Q34 14 34 27 Q34 40 18 52 Q2 40 2 27 Q2 14 18 2Z" fill="rgba(147,51,234,0.2)" stroke="#9333ea" stroke-width="1.5"/>
+                  <line x1="18" y1="2" x2="18" y2="52" stroke="rgba(192,132,252,0.3)" stroke-width="1" stroke-dasharray="3 3"/>
+                </svg>
+              </div>
+              <span class="esquema__label">Córnea</span>
+            </div>
+            <div class="esquema__rayo"></div>
+            <!-- LENTE -->
+            <div class="esquema__componente">
+              <div class="esquema__icono">
+                <svg width="32" height="56" viewBox="0 0 32 56" fill="none">
+                  <path d="M16 1 Q31 14 31 28 Q31 42 16 55 Q1 42 1 28 Q1 14 16 1Z" fill="rgba(232,121,249,0.15)" stroke="#e879f9" stroke-width="1.8"/>
+                  <path d="M16 8 Q26 18 26 28 Q26 38 16 48 Q6 38 6 28 Q6 18 16 8Z" fill="rgba(232,121,249,0.08)" stroke="rgba(232,121,249,0.4)" stroke-width="1"/>
+                  <line x1="10" y1="14" x2="14" y2="22" stroke="rgba(255,255,255,0.5)" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <span class="esquema__label">Lente cristal</span>
+            </div>
+            <div class="esquema__rayo"></div>
+            <!-- MARCO -->
+            <div class="esquema__componente">
+              <div class="esquema__icono">
+                <svg width="64" height="30" viewBox="0 0 64 30" fill="none">
+                  <rect x="2"  y="2" width="25" height="26" rx="8" fill="rgba(109,40,217,0.2)" stroke="#c084fc" stroke-width="1.8"/>
+                  <rect x="37" y="2" width="25" height="26" rx="8" fill="rgba(109,40,217,0.2)" stroke="#c084fc" stroke-width="1.8"/>
+                  <line x1="27" y1="14" x2="37" y2="14" stroke="#c084fc" stroke-width="1.5"/>
+                  <circle cx="14" cy="15" r="5" fill="rgba(192,132,252,0.2)"/>
+                  <circle cx="50" cy="15" r="5" fill="rgba(192,132,252,0.2)"/>
+                </svg>
+              </div>
+              <span class="esquema__label">Marco montura</span>
+            </div>
+            <div class="esquema__conector"></div>
+            <!-- LUZ -->
+            <div class="esquema__componente">
+              <div class="esquema__icono">
+                <svg width="46" height="54" viewBox="0 0 46 54" fill="none">
+                  <circle cx="23" cy="23" r="12" fill="rgba(248,240,100,0.15)" stroke="#fbbf24" stroke-width="1.5"/>
+                  <circle cx="23" cy="23" r="7" fill="rgba(251,191,36,0.3)"/>
+                  <line x1="23" y1="2"  x2="23" y2="8"  stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="23" y1="38" x2="23" y2="44" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="2"  y1="23" x2="8"  y2="23" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="38" y1="23" x2="44" y2="23" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="8"  y1="8"  x2="12" y2="12" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="34" y1="34" x2="38" y2="38" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="38" y1="8"  x2="34" y2="12" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="8"  y1="34" x2="12" y2="38" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
+                  <text x="12" y="53" font-size="9" fill="#60a5fa" font-family="monospace" letter-spacing="1">UV</text>
+                </svg>
+              </div>
+              <span class="esquema__label">Fuente de luz</span>
+            </div>
+          </div>
+
+          <div class="esquema__propiedades">
+            <div class="esquema__prop"><span class="esquema__prop-icono">🔭</span><span class="esquema__prop-nombre">Índice</span><span class="esquema__prop-valor">1.74</span><span class="esquema__prop-desc">Ultra delgado alta potencia</span></div>
+            <div class="esquema__prop"><span class="esquema__prop-icono">🌊</span><span class="esquema__prop-nombre">Filtro UV</span><span class="esquema__prop-valor">400nm</span><span class="esquema__prop-desc">Protección UV-A y UV-B</span></div>
+            <div class="esquema__prop"><span class="esquema__prop-icono">✨</span><span class="esquema__prop-nombre">Antirreflex</span><span class="esquema__prop-valor">AR 99%</span><span class="esquema__prop-desc">Reduce reflejos molestos</span></div>
+            <div class="esquema__prop"><span class="esquema__prop-icono">🎯</span><span class="esquema__prop-nombre">Precisión</span><span class="esquema__prop-valor">±0.25D</span><span class="esquema__prop-desc">Diagnóstico computarizado</span></div>
+            <div class="esquema__prop"><span class="esquema__prop-icono">📱</span><span class="esquema__prop-nombre">Blue Block</span><span class="esquema__prop-valor">420nm</span><span class="esquema__prop-desc">Pantallas y luz azul</span></div>
+            <div class="esquema__prop"><span class="esquema__prop-icono">⚡</span><span class="esquema__prop-nombre">Polarizado</span><span class="esquema__prop-valor">100%</span><span class="esquema__prop-desc">Elimina deslumbramiento</span></div>
+          </div>
+
+          <div class="esquema__indicadores">
+            <span class="esquema__ind"><span class="esquema__ind-dot esquema__ind-dot--uv"></span>Filtro UV-400</span>
+            <span class="esquema__ind"><span class="esquema__ind-dot esquema__ind-dot--pol"></span>Polarizado</span>
+            <span class="esquema__ind"><span class="esquema__ind-dot esquema__ind-dot--hd"></span>Lente HD</span>
+            <span class="esquema__ind"><span class="esquema__ind-dot esquema__ind-dot--blue"></span>Blue Block</span>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="hero__scroll">
+        <span class="hero__scroll-texto">Explorar</span>
+        <div class="hero__scroll-linea"></div>
+      </div>
+
+    </section>
+  </div><!-- /pag-hero -->
+
+
+  <!-- ═══════════════════════════════════════════════
+       PÁGINA 2: TIENDA VIRTUAL / CATÁLOGO
+  ═══════════════════════════════════════════════ -->
+  <div id="pag-tienda" class="pagina">
+    <div class="tienda">
+
+      <!-- Cabecera de la tienda -->
+      <header class="tienda__header">
+        <div class="tienda__etiqueta">Colección 2025</div>
+        <h1 class="tienda__titulo">Nuestra <span>colección</span></h1>
+        <p class="tienda__subtitulo">Cada montura, una obra de precisión. Encuentra tu par perfecto.</p>
+      </header>
+
+      <!-- Filtros -->
+      <div class="tienda__filtros">
+        <button class="filtro-btn activo" onclick="filtrar(this,'todos')">Todos</button>
+        <button class="filtro-btn" onclick="filtrar(this,'optico')">Ópticos</button>
+        <button class="filtro-btn" onclick="filtrar(this,'sol')">Sol</button>
+        <button class="filtro-btn" onclick="filtrar(this,'premium')">Premium</button>
+        <button class="filtro-btn" onclick="filtrar(this,'oferta')">Ofertas</button>
+      </div>
+
+      <!-- Grid de productos -->
+      <div class="tienda__grid" id="gridProductos">
+
+        <!-- ── PRODUCTO 1 ── -->
+        <div class="tarjeta" data-cat="optico" style="animation-delay:0.05s"
+             data-id="1" onclick="abrirDetalle(1)">
+          <div class="tarjeta__imagen">
+            <span class="tarjeta__cat">Óptico</span>
+            <img class="tarjeta__foto"
+              src="https://images.unsplash.com/photo-1574258495973-f010dfbb5371?w=600&h=460&fit=crop&auto=format&q=80"
+              alt="Orbis Clásico – gafas ópticas redondas de acetato" />
+          </div>
+          <div class="tarjeta__cuerpo">
+            <p class="tarjeta__marca">LuxOptic</p>
+            <h3 class="tarjeta__nombre">Orbis Clásico</h3>
+            <p class="tarjeta__desc-corta">Montura redonda de acetato ultraligero. Perfecta para rostros ovalados y diamante.</p>
+            <div class="tarjeta__colores">
+              <span class="tarjeta__colores-label">Color:</span>
+              <div class="tarjeta__colores-dots">
+                <div class="color-dot seleccionado" style="background:#2d1f6e" title="Noche"></div>
+                <div class="color-dot" style="background:#8B4513" title="Carey"></div>
+                <div class="color-dot" style="background:#C0C0C0" title="Plata"></div>
+                <div class="color-dot" style="background:#111" title="Negro"></div>
+              </div>
+            </div>
+            <div class="tarjeta__footer">
+              <div class="tarjeta__precio-wrap">
+                <span class="tarjeta__precio"><sup>$</sup>1,890</span>
+              </div>
+              <button class="tarjeta__btn-agregar" onclick="event.stopPropagation(); agregarCarrito('Orbis Clásico')">
+                + Agregar
+              </button>
+            </div>
+            <button class="tarjeta__btn-detalle" onclick="event.stopPropagation(); abrirDetalle(1)">Ver detalles completos →</button>
+          </div>
+        </div>
+
+        <!-- ── PRODUCTO 2 ── -->
+        <div class="tarjeta" data-cat="sol oferta" style="animation-delay:0.12s"
+             data-id="2" onclick="abrirDetalle(2)">
+          <div class="tarjeta__imagen">
+            <span class="tarjeta__cat">Sol</span>
+            <span class="tarjeta__oferta">−20%</span>
+            <img class="tarjeta__foto"
+              src="https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=600&h=460&fit=crop&auto=format&q=80"
+              alt="Dusk Navigator – gafas de sol rectangulares polarizadas" />
+          </div>
+          <div class="tarjeta__cuerpo">
+            <p class="tarjeta__marca">SolShade</p>
+            <h3 class="tarjeta__nombre">Dusk Navigator</h3>
+            <p class="tarjeta__desc-corta">UV400, lentes polarizadas espejo. Ideal para conducir y deportes al aire libre.</p>
+            <div class="tarjeta__colores">
+              <span class="tarjeta__colores-label">Color:</span>
+              <div class="tarjeta__colores-dots">
+                <div class="color-dot seleccionado" style="background:#1a1a2e" title="Noche"></div>
+                <div class="color-dot" style="background:#4a0e0e" title="Rojo"></div>
+                <div class="color-dot" style="background:#1a3a1a" title="Verde"></div>
+              </div>
+            </div>
+            <div class="tarjeta__footer">
+              <div class="tarjeta__precio-wrap">
+                <span class="tarjeta__precio-antiguo">$2,450</span>
+                <span class="tarjeta__precio"><sup>$</sup>1,960</span>
+              </div>
+              <button class="tarjeta__btn-agregar" onclick="event.stopPropagation(); agregarCarrito('Dusk Navigator')">
+                + Agregar
+              </button>
+            </div>
+            <button class="tarjeta__btn-detalle" onclick="event.stopPropagation(); abrirDetalle(2)">Ver detalles completos →</button>
+          </div>
+        </div>
+
+        <!-- ── PRODUCTO 3 ── -->
+        <div class="tarjeta" data-cat="premium" style="animation-delay:0.19s"
+             data-id="3" onclick="abrirDetalle(3)">
+          <div class="tarjeta__imagen">
+            <span class="tarjeta__cat">Premium</span>
+            <img class="tarjeta__foto"
+              src="https://images.unsplash.com/photo-1556306535-0f09a537f0a3?w=600&h=460&fit=crop&auto=format&q=80"
+              alt="Cat-Eye Élite – montura premium titanio edición limitada" />
+          </div>
+          <div class="tarjeta__cuerpo">
+            <p class="tarjeta__marca">Féline</p>
+            <h3 class="tarjeta__nombre">Cat-Eye Élite</h3>
+            <p class="tarjeta__desc-corta">Montura cat-eye de titanio. Colección cápsula edición limitada 2025.</p>
+            <div class="tarjeta__colores">
+              <span class="tarjeta__colores-label">Color:</span>
+              <div class="tarjeta__colores-dots">
+                <div class="color-dot seleccionado" style="background:#1a0a2e" title="Lila Noche"></div>
+                <div class="color-dot" style="background:#D4AF37" title="Dorado"></div>
+                <div class="color-dot" style="background:#E8E8E8" title="Cristal"></div>
+              </div>
+            </div>
+            <div class="tarjeta__footer">
+              <div class="tarjeta__precio-wrap">
+                <span class="tarjeta__precio"><sup>$</sup>3,200</span>
+              </div>
+              <button class="tarjeta__btn-agregar" onclick="event.stopPropagation(); agregarCarrito('Cat-Eye Élite')">
+                + Agregar
+              </button>
+            </div>
+            <button class="tarjeta__btn-detalle" onclick="event.stopPropagation(); abrirDetalle(3)">Ver detalles completos →</button>
+          </div>
+        </div>
+
+        <!-- ── PRODUCTO 4 ── -->
+        <div class="tarjeta" data-cat="optico" style="animation-delay:0.26s"
+             data-id="4" onclick="abrirDetalle(4)">
+          <div class="tarjeta__imagen">
+            <span class="tarjeta__cat">Óptico</span>
+            <span class="tarjeta__oferta">NUEVO</span>
+            <img class="tarjeta__foto"
+              src="https://images.unsplash.com/photo-1591076482161-42ce6da69f67?w=600&h=460&fit=crop&auto=format&q=80"
+              alt="Minimal Square – gafas cuadradas ultrafinas acero inoxidable" />
+          </div>
+          <div class="tarjeta__cuerpo">
+            <p class="tarjeta__marca">FrameLab</p>
+            <h3 class="tarjeta__nombre">Minimal Square</h3>
+            <p class="tarjeta__desc-corta">Diseño geométrico ultrafino. Varillas de acero inoxidable con bisagra flex-memory.</p>
+            <div class="tarjeta__colores">
+              <span class="tarjeta__colores-label">Color:</span>
+              <div class="tarjeta__colores-dots">
+                <div class="color-dot seleccionado" style="background:#111" title="Negro Mate"></div>
+                <div class="color-dot" style="background:#C0C0C0" title="Plata"></div>
+                <div class="color-dot" style="background:#D4AF37" title="Dorado"></div>
+                <div class="color-dot" style="background:#8B4513" title="Carey"></div>
+              </div>
+            </div>
+            <div class="tarjeta__footer">
+              <div class="tarjeta__precio-wrap">
+                <span class="tarjeta__precio"><sup>$</sup>2,150</span>
+              </div>
+              <button class="tarjeta__btn-agregar" onclick="event.stopPropagation(); agregarCarrito('Minimal Square')">
+                + Agregar
+              </button>
+            </div>
+            <button class="tarjeta__btn-detalle" onclick="event.stopPropagation(); abrirDetalle(4)">Ver detalles completos →</button>
+          </div>
+        </div>
+
+        <!-- ── PRODUCTO 5 ── -->
+        <div class="tarjeta" data-cat="sol oferta" style="animation-delay:0.33s"
+             data-id="5" onclick="abrirDetalle(5)">
+          <div class="tarjeta__imagen">
+            <span class="tarjeta__cat">Sol</span>
+            <span class="tarjeta__oferta">−20%</span>
+            <img class="tarjeta__foto"
+              src="https://images.unsplash.com/photo-1508296695146-257a814070b4?w=600&h=460&fit=crop&auto=format&q=80"
+              alt="Aviator Pro – gafas de sol estilo aviador dorado" />
+          </div>
+          <div class="tarjeta__cuerpo">
+            <p class="tarjeta__marca">AeroVision</p>
+            <h3 class="tarjeta__nombre">Aviator Pro</h3>
+            <p class="tarjeta__desc-corta">Clásico aviador con lente degradada espejo azul-violeta. Marco dorado mate.</p>
+            <div class="tarjeta__colores">
+              <span class="tarjeta__colores-label">Color:</span>
+              <div class="tarjeta__colores-dots">
+                <div class="color-dot seleccionado" style="background:#D4AF37" title="Dorado"></div>
+                <div class="color-dot" style="background:#C0C0C0" title="Plata"></div>
+                <div class="color-dot" style="background:#111" title="Negro"></div>
+              </div>
+            </div>
+            <div class="tarjeta__footer">
+              <div class="tarjeta__precio-wrap">
+                <span class="tarjeta__precio-antiguo">$2,800</span>
+                <span class="tarjeta__precio"><sup>$</sup>2,240</span>
+              </div>
+              <button class="tarjeta__btn-agregar" onclick="event.stopPropagation(); agregarCarrito('Aviator Pro')">
+                + Agregar
+              </button>
+            </div>
+            <button class="tarjeta__btn-detalle" onclick="event.stopPropagation(); abrirDetalle(5)">Ver detalles completos →</button>
+          </div>
+        </div>
+
+        <!-- ── PRODUCTO 6 ── -->
+        <div class="tarjeta" data-cat="premium" style="animation-delay:0.40s"
+             data-id="6" onclick="abrirDetalle(6)">
+          <div class="tarjeta__imagen">
+            <span class="tarjeta__cat">Premium</span>
+            <img class="tarjeta__foto"
+              src="https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=600&h=460&fit=crop&auto=format&q=80"
+              alt="Geo Luxe – gafas hexagonales acetato italiano premium" />
+          </div>
+          <div class="tarjeta__cuerpo">
+            <p class="tarjeta__marca">Hexagon</p>
+            <h3 class="tarjeta__nombre">Geo Luxe</h3>
+            <p class="tarjeta__desc-corta">Forma hexagonal exclusiva. Acetato italiano de primera calidad, bisagra japonesa.</p>
+            <div class="tarjeta__colores">
+              <span class="tarjeta__colores-label">Color:</span>
+              <div class="tarjeta__colores-dots">
+                <div class="color-dot seleccionado" style="background:#2d1f6e" title="Índigo"></div>
+                <div class="color-dot" style="background:#8B4513" title="Carey"></div>
+                <div class="color-dot" style="background:#E8E8E8" title="Cristal"></div>
+                <div class="color-dot" style="background:#111" title="Negro"></div>
+              </div>
+            </div>
+            <div class="tarjeta__footer">
+              <div class="tarjeta__precio-wrap">
+                <span class="tarjeta__precio"><sup>$</sup>4,500</span>
+              </div>
+              <button class="tarjeta__btn-agregar" onclick="event.stopPropagation(); agregarCarrito('Geo Luxe')">
+                + Agregar
+              </button>
+            </div>
+            <button class="tarjeta__btn-detalle" onclick="event.stopPropagation(); abrirDetalle(6)">Ver detalles completos →</button>
+          </div>
+        </div>
+
+      </div><!-- /tienda__grid -->
+
+      <!-- Banner inferior -->
+      <div class="tienda__banner">
+        <div>
+          <h3>¿No encuentras tu estilo?</h3>
+          <p>Agenda una cita con nuestros asesores de imagen óptica.<br>Diagnóstico visual gratuito en todas las sucursales.</p>
+        </div>
+        <button class="tienda__banner-btn">Agendar cita →</button>
+      </div>
+
+    </div>
+  </div><!-- /pag-tienda -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PÁGINA 3: FORMAS DE PAGO Y ENTREGA
+  ═══════════════════════════════════════════════════════════ -->
+  <div id="pag-pagos" class="pagina">
+    <div class="pagos">
+
+      <header class="sec-header">
+        <div class="sec-header__tag">Compra segura &amp; rápida</div>
+        <h1 class="sec-header__titulo">Formas de <em>pago y entrega</em></h1>
+        <p class="sec-header__sub">Múltiples opciones para que comprar tus lentes sea tan cómodo como usarlos.</p>
+      </header>
+
+      <div class="pagos__inner">
+
+        <!-- ── Cómo comprar: pasos ── -->
+        <h2 class="pagos__steps-titulo">¿Cómo <em>comprar</em>?</h2>
+        <div class="pagos__steps">
+          <div class="pagos__step">
+            <div class="pagos__step-num">1</div>
+            <div class="pagos__step-ico">👓</div>
+            <div class="pagos__step-name">Elige tu montura</div>
+            <div class="pagos__step-desc">Usa el catálogo o pide ayuda al Asesor IA</div>
+          </div>
+          <div class="pagos__step">
+            <div class="pagos__step-num">2</div>
+            <div class="pagos__step-ico">📋</div>
+            <div class="pagos__step-name">Sube tu receta</div>
+            <div class="pagos__step-desc">Adjunta tu prescripción o agenda diagnóstico gratis</div>
+          </div>
+          <div class="pagos__step">
+            <div class="pagos__step-num">3</div>
+            <div class="pagos__step-ico">💳</div>
+            <div class="pagos__step-name">Paga seguro</div>
+            <div class="pagos__step-desc">+10 métodos de pago con cifrado SSL 256-bit</div>
+          </div>
+          <div class="pagos__step">
+            <div class="pagos__step-num">4</div>
+            <div class="pagos__step-ico">🚀</div>
+            <div class="pagos__step-name">¡Recibe en casa!</div>
+            <div class="pagos__step-desc">Express 30–90 min o envío estándar gratis</div>
+          </div>
+        </div>
+
+        <!-- ── Grid: métodos + delivery ── -->
+        <div class="pagos__grid">
+
+          <!-- Métodos de pago -->
+          <div class="pagos__bloque">
+            <h3 class="pagos__bloque-titulo">💳 Métodos de pago</h3>
+            <div class="pagos__metodos">
+
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">💳</span>
+                <span class="pagos__metodo-name">Crédito</span>
+                <span class="pagos__metodo-sub">Visa · MC · Amex hasta 18 MSI</span>
+              </div>
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">🏦</span>
+                <span class="pagos__metodo-name">Débito</span>
+                <span class="pagos__metodo-sub">Todas las tarjetas bancarias</span>
+              </div>
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">📲</span>
+                <span class="pagos__metodo-name">CoDi / SPEI</span>
+                <span class="pagos__metodo-sub">Transferencia instantánea</span>
+              </div>
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">🟡</span>
+                <span class="pagos__metodo-name">Mercado Pago</span>
+                <span class="pagos__metodo-sub">Con o sin tarjeta, QR</span>
+              </div>
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">🍎</span>
+                <span class="pagos__metodo-name">Apple / Google Pay</span>
+                <span class="pagos__metodo-sub">Face ID · Touch ID</span>
+              </div>
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">🏪</span>
+                <span class="pagos__metodo-name">Efectivo</span>
+                <span class="pagos__metodo-sub">Oxxo · 7-Eleven · Bodega</span>
+              </div>
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">🅿️</span>
+                <span class="pagos__metodo-name">PayPal</span>
+                <span class="pagos__metodo-sub">Cuenta o tarjeta guest</span>
+              </div>
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">🌙</span>
+                <span class="pagos__metodo-name">Kueski Pay</span>
+                <span class="pagos__metodo-sub">Crédito en minutos</span>
+              </div>
+              <div class="pagos__metodo">
+                <span class="pagos__metodo-ico">💵</span>
+                <span class="pagos__metodo-name">Pago al recibir</span>
+                <span class="pagos__metodo-sub">Efectivo al repartidor</span>
+              </div>
+
+            </div>
+          </div><!-- /métodos -->
+
+          <!-- Formas de entrega -->
+          <div class="pagos__bloque">
+            <h3 class="pagos__bloque-titulo">🛵 Formas de entrega</h3>
+            <div class="pagos__delivery">
+
+              <div class="pagos__dlv">
+                <div class="pagos__dlv-logo" style="background:rgba(255,117,26,0.15)">🚗</div>
+                <div class="pagos__dlv-info">
+                  <div class="pagos__dlv-name">DiDi Express</div>
+                  <div class="pagos__dlv-desc">Entrega en moto en 45–90 min con rastreo en tiempo real. CDMX, GDL, MTY.</div>
+                </div>
+                <span class="pagos__dlv-badge badge-green">Express</span>
+              </div>
+
+              <div class="pagos__dlv">
+                <div class="pagos__dlv-logo" style="background:rgba(0,180,0,0.12)">🟢</div>
+                <div class="pagos__dlv-info">
+                  <div class="pagos__dlv-name">Uber Connect</div>
+                  <div class="pagos__dlv-desc">Puerta a puerta en 30–60 min. Disponible en 15 ciudades del país.</div>
+                </div>
+                <span class="pagos__dlv-badge badge-green">Express</span>
+              </div>
+
+              <div class="pagos__dlv">
+                <div class="pagos__dlv-logo" style="background:rgba(251,191,36,0.12)">📦</div>
+                <div class="pagos__dlv-info">
+                  <div class="pagos__dlv-name">FedEx / DHL Estándar</div>
+                  <div class="pagos__dlv-desc">A toda la República en 2–4 días. <strong>Gratis</strong> en compras +$1,500.</div>
+                </div>
+                <span class="pagos__dlv-badge badge-yellow">Gratis</span>
+              </div>
+
+              <div class="pagos__dlv">
+                <div class="pagos__dlv-logo" style="background:rgba(109,40,217,0.18)">🏪</div>
+                <div class="pagos__dlv-info">
+                  <div class="pagos__dlv-name">Recoger en tienda</div>
+                  <div class="pagos__dlv-desc">Listo en 2–3 hrs. 8 sucursales CDMX · 3 GDL · 2 MTY. Sin costo.</div>
+                </div>
+                <span class="pagos__dlv-badge badge-lila">Sin costo</span>
+              </div>
+
+            </div>
+          </div><!-- /delivery -->
+
+        </div><!-- /pagos__grid -->
+
+        <!-- Seguridad -->
+        <div class="pagos__seguridad">
+          <div class="pagos__seg"><span>🔒</span> SSL 256-bit</div>
+          <div class="pagos__seg"><span>✅</span> 3D Secure</div>
+          <div class="pagos__seg"><span>🔄</span> Devolución 30 días</div>
+          <div class="pagos__seg"><span>🛡️</span> Compra garantizada</div>
+          <div class="pagos__seg"><span>📞</span> Soporte 7 días 9–21h</div>
+        </div>
+
+      </div><!-- /pagos__inner -->
+    </div>
+  </div><!-- /pag-pagos -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PÁGINA 4: FAQ — PREGUNTAS FRECUENTES
+  ═══════════════════════════════════════════════════════════ -->
+  <div id="pag-faq" class="pagina">
+    <div class="faq">
+
+      <header class="sec-header">
+        <div class="sec-header__tag">Resolvemos tus dudas</div>
+        <h1 class="sec-header__titulo">Preguntas <em>frecuentes</em></h1>
+        <p class="sec-header__sub">Todo lo que necesitas saber antes, durante y después de tu compra.</p>
+      </header>
+
+      <div class="faq__inner">
+        <div class="faq__layout">
+
+          <!-- Panel lateral de categorías -->
+          <div class="faq__cats" id="faqCats">
+            <button class="faq__cat activo" onclick="filtrarFaq(this,'todos')">🔍 Todas</button>
+            <button class="faq__cat" onclick="filtrarFaq(this,'lentes')">👓 Lentes</button>
+            <button class="faq__cat" onclick="filtrarFaq(this,'pedido')">📦 Pedidos</button>
+            <button class="faq__cat" onclick="filtrarFaq(this,'pago')">💳 Pagos</button>
+            <button class="faq__cat" onclick="filtrarFaq(this,'garantia')">🛡️ Garantía</button>
+            <button class="faq__cat" onclick="filtrarFaq(this,'cita')">📅 Citas</button>
+          </div>
+
+          <!-- Lista de preguntas -->
+          <div class="faq__lista" id="faqLista">
+
+            <div class="faq__item" data-cat="lentes">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Puedo poner mis lentes graduados en cualquier montura?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  Sí. Todas nuestras monturas son compatibles con lentes graduados. Nuestros ópticos certificados adaptan potencias de hasta <strong>±12.00 dioptrías</strong> según el modelo. Para graduaciones altas (±6 o más) recomendamos índices 1.67 o 1.74 para minimizar el grosor del lente.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="lentes">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Cómo sé qué forma de lente va mejor con mi rostro?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  Guía rápida: <strong>Rostro ovalado</strong> → casi cualquier forma. <strong>Rostro redondo</strong> → rectangulares o cuadradas. <strong>Rostro cuadrado</strong> → redondas o cat-eye. <strong>Rostro corazón</strong> → monturas más anchas abajo. También puedes usar nuestro <a href="#" onclick="abrirChat()">Asesor IA 🤖</a> para una recomendación personalizada.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="lentes">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Qué es el filtro blue-block y lo necesito?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  El filtro <strong>blue-block</strong> reduce la luz azul emitida por pantallas. Recomendado si pasas más de 4 horas diarias frente a dispositivos. Puede ayudar a reducir fatiga visual y mejorar el sueño. El costo adicional de este tratamiento es de <strong>$290 MXN</strong>.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="pedido">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Cuánto tiempo tarda en fabricarse mi pedido?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  <strong>Monturas sin graduar:</strong> disponible de inmediato.<br>
+                  <strong>Lentes monofocales:</strong> 24–48 horas hábiles.<br>
+                  <strong>Lentes progresivos:</strong> 3–5 días hábiles.<br>
+                  <strong>Lentes especiales</strong> (fotocromáticos, alta graduación): 5–8 días hábiles.<br>
+                  Recibirás SMS + correo con el estado en cada etapa.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="pedido">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Puedo rastrear mi pedido en tiempo real?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  Sí. Para envíos con <strong>FedEx/DHL</strong> recibirás número de rastreo por SMS. Para entregas con <strong>DiDi o Uber Connect</strong>, verás la ruta del repartidor en tiempo real desde la app. Si elegiste recoger en tienda, te notificamos por <strong>WhatsApp</strong> cuando tu pedido esté listo.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="pago">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Puedo pagar a meses sin intereses?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  Sí. MSI disponibles: <strong>3 MSI</strong> desde $500 · <strong>6 MSI</strong> desde $1,000 · <strong>12 MSI</strong> desde $2,000 · <strong>18 MSI</strong> desde $3,500. Participan Banamex, BBVA, Santander, HSBC, Banorte, Amex e Inbursa. Condiciones sujetas a cada banco.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="pago">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Es seguro pagar en línea?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  Absolutamente. Usamos <strong>cifrado SSL 256-bit</strong> (igual que los bancos), verificación <strong>3D Secure</strong> y no almacenamos datos de tarjeta en nuestros servidores. Todos los pagos se procesan vía pasarelas certificadas <strong>PCI DSS Nivel 1</strong>.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="garantia">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Qué cubre la garantía de mis lentes?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  La garantía estándar de <strong>2 años</strong> cubre: defectos de fabricación, desprendimiento de recubrimientos antirreflex y errores en la graduación. <strong>No cubre</strong> daños por caídas, químicos, pérdida o robo. Los modelos <em>Premium</em> incluyen garantía extendida de <strong>5 años</strong> ante rayaduras.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="garantia">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿Puedo devolver o cambiar mi compra?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  Tienes <strong>30 días naturales</strong> desde la entrega para devolver o cambiar sin justificación, siempre que el producto esté en condiciones originales. Lentes con graduación personalizada: si la graduación no es correcta, la reposición es <strong>completamente gratuita</strong>. Contáctanos por WhatsApp: <a href="#">+52 55 1234 5678</a>.
+                </div>
+              </div>
+            </div>
+
+            <div class="faq__item" data-cat="cita">
+              <button class="faq__pregunta" onclick="toggleFaq(this)">
+                ¿El diagnóstico visual es realmente gratuito?
+                <span class="faq__ico">+</span>
+              </button>
+              <div class="faq__resp">
+                <div class="faq__resp-inner">
+                  Sí, <strong>100% gratuito</strong> y sin compromiso. Nuestros optometristas certificados realizan un examen completo que incluye agudeza visual, detección de astigmatismo, presión ocular y fondo de ojo básico (~30 min). Agenda en nuestra página o al <a href="#">+52 55 9876 5432</a>. Lunes a sábado, 10am–7pm.
+                </div>
+              </div>
+            </div>
+
+          </div><!-- /faq__lista -->
+        </div><!-- /faq__layout -->
+
+        <!-- CTA pie -->
+        <div class="faq__cta">
+          <h3>¿Todavía tienes dudas?</h3>
+          <p>Nuestro Asesor IA puede ayudarte a encontrar el lente perfecto para ti en segundos.</p>
+          <button class="faq__cta-btn" onclick="abrirChat()">
+            🤖 Hablar con el Asesor
+          </button>
+        </div>
+
+      </div><!-- /faq__inner -->
+    </div>
+  </div><!-- /pag-faq -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       CHATBOT FLOTANTE — visible en todas las páginas
+  ═══════════════════════════════════════════════════════════ -->
+
+  <!-- Burbuja de bienvenida (aparece automáticamente) -->
+  <div class="chat__bubble" id="chatBubble">
+    👋 ¿Te ayudo a elegir tus lentes ideales?
+  </div>
+
+  <!-- Botón FAB -->
+  <button class="chat__fab" id="chatFab" onclick="toggleChat()" title="Asesor LuxOptic">
+    🤖
+  </button>
+
+  <!-- Panel del chat -->
+  <div class="chat__panel" id="chatPanel">
+    <div class="chat__head">
+      <div class="chat__head-avatar">🤖</div>
+      <div>
+        <div class="chat__head-name">Lux · Asesor IA</div>
+        <div class="chat__head-state">En línea ahora</div>
+      </div>
+      <button class="chat__head-clear" onclick="reiniciarChat()">↺ Reiniciar</button>
+    </div>
+    <div class="chat__msgs"  id="chatMsgs"></div>
+    <div class="chat__chips" id="chatChips"></div>
+    <div class="chat__foot">
+      <input class="chat__inp" id="chatInp" type="text"
+        placeholder="Escribe o elige una opción…"
+        onkeydown="if(event.key==='Enter') enviarChat()" />
+      <button class="chat__send" onclick="enviarChat()">➤</button>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════
+       MODAL DE DETALLE DE PRODUCTO
+  ═══════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modalOverlay" onclick="cerrarModalFuera(event)">
+    <div class="modal" id="modal">
+      <button class="modal__cerrar" onclick="cerrarModal()">✕</button>
+      <div class="modal__grid">
+
+        <!-- Panel visual — foto del producto a pantalla completa -->
+        <div class="modal__visual" id="modalVisual">
+          <img class="modal__foto" id="modalFoto" src="" alt="" />
+          <div class="modal__foto-overlay"></div>
+          <div class="modal__galeria" id="modalGaleria"></div>
+        </div>
+
+        <!-- Panel de información -->
+        <div class="modal__info">
+          <div class="modal__cat-badge" id="modalCat"></div>
+          <h2 class="modal__nombre" id="modalNombre"></h2>
+
+          <div class="modal__precio-bloque">
+            <span class="modal__precio-actual" id="modalPrecio"></span>
+            <span class="modal__precio-antes"  id="modalPrecioAntes"></span>
+            <span class="modal__ahorro"        id="modalAhorro"></span>
+          </div>
+
+          <p class="modal__descripcion" id="modalDesc"></p>
+
+          <!-- Especificaciones técnicas -->
+          <div class="modal__specs" id="modalSpecs"></div>
+
+          <!-- Selector de colores -->
+          <div>
+            <p class="modal__colores-titulo">Colores disponibles</p>
+            <div class="modal__colores-selector" id="modalColores"></div>
+          </div>
+
+          <!-- Botones de acción -->
+          <div class="modal__acciones">
+            <button class="modal__btn-comprar" id="modalBtnComprar">
+              🛒 Agregar al carrito
+            </button>
+            <button class="modal__btn-favorito" id="modalBtnFav" title="Favorito">♡</button>
+          </div>
+        </div>
+
+      </div><!-- /modal__grid -->
+    </div><!-- /modal -->
+  </div><!-- /modal-overlay -->
+
+
+  <!-- Toast de notificación -->
+  <div class="toast" id="toast">
+    <span>✅</span>
+    <span id="toastMensaje">Producto agregado al carrito</span>
+  </div>
+
+
+  <script>
+    /* ═══════════════════════════════════════════════════════
+       BASE DE DATOS DE PRODUCTOS
+       Cada objeto contiene toda la info que se muestra en el
+       modal: descripción detallada, specs, colores, precio.
+    ═══════════════════════════════════════════════════════ */
+    const productos = {
+      1: {
+        nombre:    'Orbis Clásico',
+        marca:     'LuxOptic',
+        cat:       'Óptico',
+        precio:    '$1,890',
+        precioBruto: 1890,
+        antes:     null,
+        desc: `La montura Orbis Clásico combina la elegancia intemporal de la forma redonda con la ligereza del acetato de alta densidad alemán. Sus lentes pueden graduarse hasta ±8.00 dioptrías y admiten tratamientos antirreflex AR Pro, filtro blue-block y fotocromático.
+        
+Ideal para rostros ovalados, diamante y cuadrados. La bisagra de barril de 5 remaches garantiza más de 50,000 ciclos de apertura sin pérdida de tensión.`,
+        specs: [
+          { nombre: 'Material',     valor: 'Acetato alemán' },
+          { nombre: 'Peso',         valor: '18 g' },
+          { nombre: 'Índice lente', valor: 'Hasta 1.74' },
+          { nombre: 'Bisagra',      valor: '5 remaches' },
+          { nombre: 'Garantía',     valor: '2 años' },
+          { nombre: 'Formato',      valor: 'Unisex' },
+        ],
+        colores: [
+          { nombre: 'Noche',    hex: '#2d1f6e' },
+          { nombre: 'Carey',    hex: '#8B4513' },
+          { nombre: 'Plata',    hex: '#C0C0C0' },
+          { nombre: 'Negro',    hex: '#111111' },
+        ],
+        /* foto → URL de Unsplash usada tanto en tarjeta de catálogo
+           como en el modal de detalle */
+        foto: 'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?w=800&h=560&fit=crop&auto=format&q=82',
+      },
+      2: {
+        nombre:    'Dusk Navigator',
+        marca:     'SolShade',
+        cat:       'Sol',
+        precio:    '$1,960',
+        precioBruto: 1960,
+        antes:     '$2,450',
+        ahorro:    '¡Ahorras $490!',
+        desc: `El Dusk Navigator redefine las gafas de sol para automovilistas y deportistas. Sus lentes polarizadas de policarbonato TAC-HD bloquean el 100% de los rayos UV-A, UV-B y UV-C, reduciendo el deslumbramiento en carretera hasta un 98%.
+
+El armazón de TR-90 de memoria térmica no se deforma bajo el calor extremo ni presión y pesa apenas 22 g. Certificación CE EN ISO 12312-1, aptas para categoría 3 de intensidad solar.`,
+        specs: [
+          { nombre: 'Material',     valor: 'TR-90 + TAC-HD' },
+          { nombre: 'Peso',         valor: '22 g' },
+          { nombre: 'Protección',   valor: 'UV-400 (100%)' },
+          { nombre: 'Polarizado',   valor: 'Sí, premium' },
+          { nombre: 'Certificación',valor: 'CE EN ISO' },
+          { nombre: 'Categoría',    valor: 'Sol cat. 3' },
+        ],
+        colores: [
+          { nombre: 'Noche',  hex: '#1a1a2e' },
+          { nombre: 'Rojo',   hex: '#4a0e0e' },
+          { nombre: 'Verde',  hex: '#1a3a1a' },
+        ],
+        foto: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=800&h=560&fit=crop&auto=format&q=82',
+      },
+      3: {
+        nombre:    'Cat-Eye Élite',
+        marca:     'Féline',
+        cat:       'Premium',
+        precio:    '$3,200',
+        precioBruto: 3200,
+        antes:     null,
+        desc: `Edición limitada 2025. La Cat-Eye Élite está tallada a mano en Japón con titanio beta de grado aeroespacial. Su geometría cat-eye elevada acentúa los pómulos y estiliza visualmente el rostro.
+
+Cada par incluye lentes Carl Zeiss DuraVision Platinum (antirreflex + antiestática + resistencia a rayaduras 10H), estuche rígido de cuero italiano y certificado de autenticidad numerado.`,
+        specs: [
+          { nombre: 'Material',     valor: 'Titanio beta' },
+          { nombre: 'Peso',         valor: '12 g' },
+          { nombre: 'Lente',        valor: 'Zeiss DuraVision' },
+          { nombre: 'Producción',   valor: 'Edición limitada' },
+          { nombre: 'Incluye',      valor: 'Estuche cuero' },
+          { nombre: 'Garantía',     valor: '5 años' },
+        ],
+        colores: [
+          { nombre: 'Lila Noche', hex: '#1a0a2e' },
+          { nombre: 'Dorado',     hex: '#D4AF37' },
+          { nombre: 'Cristal',    hex: '#D0D0D0' },
+        ],
+        foto: 'https://images.unsplash.com/photo-1556306535-0f09a537f0a3?w=800&h=560&fit=crop&auto=format&q=82',
+      },
+      4: {
+        nombre:    'Minimal Square',
+        marca:     'FrameLab',
+        cat:       'Óptico',
+        precio:    '$2,150',
+        precioBruto: 2150,
+        antes:     null,
+        desc: `Diseño de líneas puras para quienes buscan la máxima discreción sin sacrificar calidad. El armazón de acero inoxidable quirúrgico tiene un grosor de solo 1.2 mm y las bisagras de memoria de forma regresan a su posición original aunque se doblen hasta 90°.
+
+Compatible con lentes progresivos, bifocales y lentes de alta graduación hasta −12.00 dioptrías. Disponible con tratamiento antirreflex, fotocromático y filtro UV-420 blue-block.`,
+        specs: [
+          { nombre: 'Material',     valor: 'Acero inox 316L' },
+          { nombre: 'Peso',         valor: '14 g' },
+          { nombre: 'Bisagra',      valor: 'Flex-memory 90°' },
+          { nombre: 'Graduación',   valor: 'Hasta ±12.00D' },
+          { nombre: 'Tratamiento',  valor: 'AR + Blue Block' },
+          { nombre: 'Garantía',     valor: '3 años' },
+        ],
+        colores: [
+          { nombre: 'Negro Mate', hex: '#111111' },
+          { nombre: 'Plata',      hex: '#C0C0C0' },
+          { nombre: 'Dorado',     hex: '#D4AF37' },
+          { nombre: 'Carey',      hex: '#8B4513' },
+        ],
+        foto: 'https://images.unsplash.com/photo-1591076482161-42ce6da69f67?w=800&h=560&fit=crop&auto=format&q=82',
+      },
+      5: {
+        nombre:    'Aviator Pro',
+        marca:     'AeroVision',
+        cat:       'Sol',
+        precio:    '$2,240',
+        precioBruto: 2240,
+        antes:     '$2,800',
+        ahorro:    '¡Ahorras $560!',
+        desc: `El eterno diseño aviador reinventado para la era HD. Lentes de policarbonato de 2.4 mm de espesor con revestimiento espejo degradado azul-violeta que filtra la luz azul en un 85% y elimina el 100% de UV.
+
+El doble puente de aleación zinc-aluminio anodizada aporta resistencia a la corrosión y al sudor. Varillas flexibles con punta de goma antideslizante. Perfecto para pilotos, motoristas y amantes del estilo vintage premium.`,
+        specs: [
+          { nombre: 'Material',     valor: 'Zinc-Aluminio' },
+          { nombre: 'Peso',         valor: '26 g' },
+          { nombre: 'Lente',        valor: 'PC 2.4mm espejo' },
+          { nombre: 'Blue Block',   valor: '85%' },
+          { nombre: 'Resistencia',  valor: 'Anticorrosión' },
+          { nombre: 'Garantía',     valor: '2 años' },
+        ],
+        colores: [
+          { nombre: 'Dorado',  hex: '#D4AF37' },
+          { nombre: 'Plata',   hex: '#C0C0C0' },
+          { nombre: 'Negro',   hex: '#111111' },
+        ],
+        foto: 'https://images.unsplash.com/photo-1508296695146-257a814070b4?w=800&h=560&fit=crop&auto=format&q=82',
+      },
+      6: {
+        nombre:    'Geo Luxe',
+        marca:     'Hexagon',
+        cat:       'Premium',
+        precio:    '$4,500',
+        precioBruto: 4500,
+        antes:     null,
+        desc: `La Geo Luxe es la culminación del arte óptico contemporáneo. Cada par se fabrica en acetato Mazzucchelli de 8 mm de espesor, tallado a mano en su emblemática forma hexagonal en la manufactura de Valenza (Italia).
+
+Las bisagras son de titanio japonés Mido con amortiguador de siete posiciones y los lentes son Essilor Crizal Sapphire 360° HR, el estándar más alto de antirreflex del mercado. Entrega en estuche de cuero napa con funda de microfibra japonesa.`,
+        specs: [
+          { nombre: 'Material',     valor: 'Acetato Mazzucchelli' },
+          { nombre: 'Peso',         valor: '32 g' },
+          { nombre: 'Lente',        valor: 'Essilor Crizal HR' },
+          { nombre: 'Bisagra',      valor: 'Titanio 7 pos.' },
+          { nombre: 'Origen',       valor: 'Valenza, Italia' },
+          { nombre: 'Garantía',     valor: '5 años' },
+        ],
+        colores: [
+          { nombre: 'Índigo',  hex: '#2d1f6e' },
+          { nombre: 'Carey',   hex: '#8B4513' },
+          { nombre: 'Cristal', hex: '#D0D0D0' },
+          { nombre: 'Negro',   hex: '#111111' },
+        ],
+        foto: 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=800&h=560&fit=crop&auto=format&q=82',
+      },
+    };
+
+    /* ═══════════════════════════════════════════════════
+       SISTEMA SPA — navegación sin recarga
+    ═══════════════════════════════════════════════════ */
+    const NAV_IDS = ['nav-hero','nav-tienda','nav-pagos','nav-faq'];
+
+    function mostrarPagina(id) {
+      // Oculta todas las páginas
+      document.querySelectorAll('.pagina').forEach(p => p.classList.remove('pagina--activa'));
+      // Desactiva todos los botones de nav
+      NAV_IDS.forEach(nid => {
+        const el = document.getElementById(nid);
+        if (el) el.classList.remove('activo');
+      });
+      // Activa la página solicitada
+      const pag = document.getElementById('pag-' + id);
+      if (pag) pag.classList.add('pagina--activa');
+      // Activa el botón de nav correspondiente
+      const btn = document.getElementById('nav-' + id);
+      if (btn) btn.classList.add('activo');
+      // Cierra el menú móvil
+      document.getElementById('nav').classList.remove('nav--abierto');
+      // Sube al tope
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ═══════════════════════════════════════════════════
+       FAQ — acordeón y filtros
+    ═══════════════════════════════════════════════════ */
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq__item');
+      const yaAbierto = item.classList.contains('abierto');
+      // Cierra todos los items abiertos
+      document.querySelectorAll('.faq__item.abierto').forEach(i => i.classList.remove('abierto'));
+      // Abre el actual solo si no estaba abierto
+      if (!yaAbierto) item.classList.add('abierto');
+    }
+
+    function filtrarFaq(btn, cat) {
+      // Marca el botón activo
+      document.querySelectorAll('.faq__cat').forEach(b => b.classList.remove('activo'));
+      btn.classList.add('activo');
+      // Muestra u oculta items según la categoría
+      document.querySelectorAll('.faq__item').forEach(item => {
+        const cats = item.dataset.cat || '';
+        item.style.display = (cat === 'todos' || cats === cat) ? '' : 'none';
+      });
+      // Cierra los abiertos al cambiar categoría
+      document.querySelectorAll('.faq__item.abierto').forEach(i => i.classList.remove('abierto'));
+    }
+
+    /* ═══════════════════════════════════════════════════
+       CHATBOT — lógica completa de conversación
+       El bot guía al usuario por pasos:
+         1. Tipo de lente (óptico / sol / sin graduar)
+         2. Presupuesto
+         3. Estilo (redondo / cuadrado / aviador…)
+         4. Color favorito
+         5. Recomendación de productos
+    ═══════════════════════════════════════════════════ */
+    let chatAbierto = false;
+    let chatEtapa   = 0;   // paso actual del flujo de recomendación
+    let chatPerfil  = {};  // guarda las respuestas del usuario
+
+    // ── Árbol de conversación ──────────────────────────────────────
+    // Cada nodo tiene: mensaje del bot, chips de respuesta rápida,
+    // y una función que procesa la respuesta y avanza la etapa.
+    const chatFlujo = [
+
+      // Etapa 0 — Bienvenida + tipo de necesidad
+      {
+        bot: '¡Hola! 👓 Soy <strong>Lux</strong>, tu asesor de LuxOptic. Voy a ayudarte a encontrar los lentes perfectos en menos de 2 minutos. ¿Qué tipo de lentes necesitas?',
+        chips: ['Lentes ópticos (graduados)', 'Lentes de sol', 'Sin graduar / moda'],
+        procesar(resp) {
+          if (/sol/i.test(resp))        chatPerfil.tipo = 'sol';
+          else if (/moda|sin/i.test(resp)) chatPerfil.tipo = 'moda';
+          else                            chatPerfil.tipo = 'optico';
+          chatEtapa = 1;
+        }
+      },
+
+      // Etapa 1 — Presupuesto
+      {
+        bot: '¡Perfecto! 💰 ¿Cuál es tu presupuesto aproximado?',
+        chips: ['Hasta $2,000', '$2,000 – $3,500', 'Más de $3,500', 'No importa el precio'],
+        procesar(resp) {
+          if (/2.000|2000|hasta/i.test(resp))     chatPerfil.presupuesto = 'bajo';
+          else if (/3.500|3500/i.test(resp))       chatPerfil.presupuesto = 'medio';
+          else if (/3\.500|más|mas/i.test(resp))   chatPerfil.presupuesto = 'alto';
+          else                                      chatPerfil.presupuesto = 'cualquiera';
+          chatEtapa = 2;
+        }
+      },
+
+      // Etapa 2 — Estilo / forma
+      {
+        bot: '✨ ¿Qué estilo o forma te llama más la atención?',
+        chips: ['Redondos (clásico)', 'Rectangulares / cuadrados', 'Cat-eye (glamour)', 'Aviador (vintage)', 'Hexagonal (moderno)', 'Me da igual, sorpréndeme'],
+        procesar(resp) {
+          if (/redon/i.test(resp))       chatPerfil.estilo = 'redondo';
+          else if (/rect|cuad/i.test(resp)) chatPerfil.estilo = 'cuadrado';
+          else if (/cat|gla/i.test(resp))   chatPerfil.estilo = 'cateye';
+          else if (/avia|vin/i.test(resp))  chatPerfil.estilo = 'aviador';
+          else if (/hex|mod/i.test(resp))   chatPerfil.estilo = 'hex';
+          else                               chatPerfil.estilo = 'cualquiera';
+          chatEtapa = 3;
+        }
+      },
+
+      // Etapa 3 — Color favorito
+      {
+        bot: '🎨 ¿Qué colores de montura prefieres?',
+        chips: ['Negro / oscuro', 'Colores neutros (plata, carey)', 'Colores vivos (azul, verde, rojo)', 'Dorado / premium', 'Cristal / transparente'],
+        procesar(resp) {
+          if (/negro|oscur/i.test(resp))     chatPerfil.color = 'negro';
+          else if (/neutr|plata|carey/i.test(resp)) chatPerfil.color = 'neutro';
+          else if (/viv|azul|verde|rojo/i.test(resp)) chatPerfil.color = 'vivo';
+          else if (/dora|prem/i.test(resp))  chatPerfil.color = 'dorado';
+          else                                chatPerfil.color = 'cristal';
+          chatEtapa = 4;
+        }
+      }
+    ];
+
+    // ── Motor de recomendación ────────────────────────────────────
+    // Devuelve los IDs de productos que mejor coinciden con el perfil.
+    function obtenerRecomendaciones() {
+      const scores = Object.entries(productos).map(([id, p]) => {
+        let score = 0;
+
+        // Tipo
+        if (chatPerfil.tipo === 'sol'   && p.cat === 'Sol')     score += 3;
+        if (chatPerfil.tipo === 'optico' && p.cat === 'Óptico') score += 3;
+        if (chatPerfil.tipo === 'moda')                          score += 1;
+
+        // Presupuesto
+        const precio = p.precioBruto;
+        if (chatPerfil.presupuesto === 'bajo'      && precio <= 2000)  score += 3;
+        if (chatPerfil.presupuesto === 'medio'     && precio <= 3500)  score += 3;
+        if (chatPerfil.presupuesto === 'alto'      && precio > 3000)   score += 3;
+        if (chatPerfil.presupuesto === 'cualquiera')                    score += 1;
+
+        // Estilo
+        const nombreMin = p.nombre.toLowerCase();
+        if (chatPerfil.estilo === 'redondo'  && /orbis|redon/.test(nombreMin))    score += 2;
+        if (chatPerfil.estilo === 'cuadrado' && /square|minimal/.test(nombreMin)) score += 2;
+        if (chatPerfil.estilo === 'cateye'   && /cat|elite/.test(nombreMin))      score += 2;
+        if (chatPerfil.estilo === 'aviador'  && /avia|pro/.test(nombreMin))       score += 2;
+        if (chatPerfil.estilo === 'hex'      && /geo|luxe/.test(nombreMin))       score += 2;
+        if (chatPerfil.estilo === 'cualquiera') score += 1;
+
+        // Color: si los colores disponibles coinciden
+        const hexes = p.colores.map(c => c.nombre.toLowerCase()).join(' ');
+        if (chatPerfil.color === 'negro'  && /negro/.test(hexes))    score += 1;
+        if (chatPerfil.color === 'neutro' && /plata|carey/.test(hexes)) score += 1;
+        if (chatPerfil.color === 'dorado' && /dorado/.test(hexes))   score += 1;
+        if (chatPerfil.color === 'cristal'&& /cristal/.test(hexes))  score += 1;
+
+        return { id: Number(id), score };
+      });
+
+      // Ordena de mayor a menor score y devuelve los 3 primeros
+      return scores.sort((a,b) => b.score - a.score).slice(0,3).map(s => s.id);
+    }
+
+    // ── Funciones de UI del chat ──────────────────────────────────
+
+    function toggleChat() {
+      chatAbierto = !chatAbierto;
+      document.getElementById('chatPanel').classList.toggle('open', chatAbierto);
+      document.getElementById('chatFab').classList.toggle('open', chatAbierto);
+      // Oculta la burbuja cuando se abre el chat
+      document.getElementById('chatBubble').style.display = chatAbierto ? 'none' : '';
+      // Arranca la conversación la primera vez
+      if (chatAbierto && chatEtapa === 0 && document.getElementById('chatMsgs').children.length === 0) {
+        setTimeout(() => botMensaje(chatFlujo[0].bot, chatFlujo[0].chips), 400);
+      }
+    }
+
+    function abrirChat() {
+      if (!chatAbierto) toggleChat();
+    }
+
+    function reiniciarChat() {
+      chatEtapa  = 0;
+      chatPerfil = {};
+      document.getElementById('chatMsgs').innerHTML  = '';
+      document.getElementById('chatChips').innerHTML = '';
+      document.getElementById('chatInp').value       = '';
+      setTimeout(() => botMensaje(chatFlujo[0].bot, chatFlujo[0].chips), 300);
+    }
+
+    // Agrega un mensaje del bot con efecto "escribiendo…"
+    function botMensaje(texto, chips = []) {
+      const msgs = document.getElementById('chatMsgs');
+
+      // Burbuja de "escribiendo…"
+      const typing = document.createElement('div');
+      typing.className = 'msg msg--bot';
+      typing.innerHTML = `<div class="msg__av">🤖</div>
+        <div class="msg__b"><div class="typing"><span></span><span></span><span></span></div></div>`;
+      msgs.appendChild(typing);
+      msgs.scrollTop = msgs.scrollHeight;
+
+      // Después de un breve delay, reemplaza por el mensaje real
+      setTimeout(() => {
+        typing.remove();
+        const div = document.createElement('div');
+        div.className = 'msg msg--bot';
+        div.innerHTML = `<div class="msg__av">🤖</div>
+          <div class="msg__b">${texto}</div>`;
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+        // Muestra los chips de respuesta rápida
+        mostrarChips(chips);
+      }, 900);
+    }
+
+    // Agrega un mensaje del usuario
+    function usrMensaje(texto) {
+      const msgs = document.getElementById('chatMsgs');
+      const div  = document.createElement('div');
+      div.className = 'msg msg--usr';
+      div.innerHTML = `<div class="msg__b">${texto}</div>`;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    // Muestra chips (botones de respuesta rápida)
+    function mostrarChips(chips) {
+      const cont = document.getElementById('chatChips');
+      cont.innerHTML = '';
+      chips.forEach(chip => {
+        const btn = document.createElement('button');
+        btn.className = 'chip';
+        btn.textContent = chip;
+        btn.onclick = () => procesarRespuesta(chip);
+        cont.appendChild(btn);
+      });
+    }
+
+    // Procesa la respuesta del usuario (chip o texto libre)
+    function procesarRespuesta(texto) {
+      // Limpia chips y input
+      document.getElementById('chatChips').innerHTML = '';
+      document.getElementById('chatInp').value = '';
+
+      usrMensaje(texto);
+
+      if (chatEtapa < chatFlujo.length) {
+        // Procesa la etapa actual
+        chatFlujo[chatEtapa].procesar(texto);
+
+        if (chatEtapa < chatFlujo.length) {
+          // Hay más preguntas
+          const siguiente = chatFlujo[chatEtapa];
+          setTimeout(() => botMensaje(siguiente.bot, siguiente.chips), 400);
+        } else {
+          // Flujo terminado → mostrar recomendaciones
+          setTimeout(mostrarResultados, 400);
+        }
+      } else {
+        // El usuario escribió algo fuera del flujo
+        setTimeout(() => botMensaje('Entendido 😊 Puedes escribirme cualquier duda sobre nuestros productos.', ['Ver catálogo', 'Ver precios', 'Reiniciar asesoría']), 400);
+      }
+    }
+
+    // Muestra los productos recomendados como tarjetas en el chat
+    function mostrarResultados() {
+      const ids = obtenerRecomendaciones();
+      const prods = ids.map(id => productos[id]);
+
+      // Mensaje de introducción
+      botMensaje(`¡Listo! 🎉 Basándome en tus preferencias, estos son mis <strong>3 mejores recomendaciones</strong> para ti:`, []);
+
+      setTimeout(() => {
+        const msgs = document.getElementById('chatMsgs');
+
+        // Tarjetas de productos recomendados
+        prods.forEach((p, i) => {
+          setTimeout(() => {
+            const card = document.createElement('div');
+            card.className = 'msg msg--bot';
+            card.innerHTML = `
+              <div class="msg__av">🤖</div>
+              <div class="msg__b" style="width:100%;max-width:90%;padding:0;overflow:hidden;border-radius:14px;border:1px solid var(--borde)">
+                <img src="${p.foto}" alt="${p.nombre}"
+                  style="width:100%;height:110px;object-fit:cover;display:block;">
+                <div style="padding:0.7rem 0.9rem">
+                  <div style="font-size:0.62rem;color:var(--l300);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.2rem">${p.marca} · ${p.cat}</div>
+                  <div style="font-family:var(--ft);font-size:1rem;font-weight:700;margin-bottom:0.3rem">${p.nombre}</div>
+                  <div style="font-size:0.78rem;color:var(--b50);margin-bottom:0.6rem;line-height:1.4">${p.desc.split('\n')[0].substring(0,90)}…</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
+                    <span style="font-family:var(--ft);font-size:1.1rem;font-weight:700">
+                      ${p.antes ? `<span style="font-size:0.75rem;text-decoration:line-through;color:var(--b50)">${p.antes}</span> ` : ''}
+                      ${p.precio}
+                    </span>
+                    <button onclick="abrirDetalle(${ids[i]});toggleChat()"
+                      style="padding:0.4rem 0.9rem;border-radius:999px;border:none;background:linear-gradient(135deg,var(--l600),var(--l400));color:var(--b);font-family:var(--fc);font-size:0.73rem;font-weight:700;cursor:pointer">
+                      Ver detalles →
+                    </button>
+                  </div>
+                </div>
+              </div>`;
+            msgs.appendChild(card);
+            msgs.scrollTop = msgs.scrollHeight;
+          }, i * 600);
+        });
+
+        // Mensaje de cierre + chips finales
+        setTimeout(() => {
+          botMensaje('¿Quieres que te ayude a elegir entre estas opciones o prefieres ver todo el catálogo?',
+            ['Ver catálogo completo', 'Reiniciar asesoría', '¿Tienen en otra talla?']);
+        }, prods.length * 600 + 400);
+
+      }, 1200);
+
+      // Acciones de chips finales
+    }
+
+    // Enviar mensaje desde el input de texto
+    function enviarChat() {
+      const inp  = document.getElementById('chatInp');
+      const text = inp.value.trim();
+      if (!text) return;
+
+      // Si el usuario escribe "catálogo", navega a la tienda
+      if (/catálogo|catalogo|ver todo/i.test(text)) {
+        procesarRespuesta(text);
+        setTimeout(() => { mostrarPagina('tienda'); }, 800);
+        return;
+      }
+      if (/reinici/i.test(text)) { reiniciarChat(); return; }
+
+      procesarRespuesta(text);
+    }
+
+    // ── Ocultar burbuja al pasar el mouse ─────────────────────────
+    setTimeout(() => {
+      const burbuja = document.getElementById('chatBubble');
+      if (burbuja) burbuja.style.opacity = '0';
+    }, 7000);
+
+
+
+    /* ═══════════════════════════════════════════════════
+       FILTROS DE CATEGORÍA
+    ═══════════════════════════════════════════════════ */
+    function filtrar(btn, cat) {
+      // Actualiza botón activo
+      document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('activo'));
+      btn.classList.add('activo');
+
+      // Muestra u oculta tarjetas según la categoría
+      document.querySelectorAll('.tarjeta').forEach(t => {
+        const cats = t.dataset.cat || '';
+        // dataset.cat → atributo data-cat del HTML, leído como JS
+        if (cat === 'todos' || cats.includes(cat)) {
+          t.style.display = '';       // muestra la tarjeta
+          t.style.animation = 'none';
+          // Forzar reflow para reiniciar la animación
+          void t.offsetWidth;
+          // void t.offsetWidth → truco: leer offsetWidth fuerza al
+          // navegador a recalcular el layout, reiniciando la animación
+          t.style.animation = '';
+        } else {
+          t.style.display = 'none';  // oculta la tarjeta
+        }
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════
+       MODAL DE DETALLE
+    ═══════════════════════════════════════════════════ */
+    let productoActual = null;
+
+    function abrirDetalle(id) {
+      const p = productos[id];
+      if (!p) return;
+      productoActual = p;
+
+      // Foto principal del producto en el modal
+      const fotoEl = document.getElementById('modalFoto');
+      fotoEl.src = p.foto;
+      fotoEl.alt = p.nombre;
+
+      // Categoría
+      document.getElementById('modalCat').innerHTML = `<span>🏷</span> ${p.marca} · ${p.cat}`;
+
+      // Nombre
+      document.getElementById('modalNombre').textContent = p.nombre;
+
+      // Precio
+      document.getElementById('modalPrecio').innerHTML = `<sup>$</sup>${p.precio.replace('$', '')}`;
+      const antesEl  = document.getElementById('modalPrecioAntes');
+      const ahorroEl = document.getElementById('modalAhorro');
+      if (p.antes) {
+        antesEl.textContent  = p.antes;
+        ahorroEl.textContent = p.ahorro || '';
+        antesEl.style.display = '';
+        ahorroEl.style.display = '';
+      } else {
+        antesEl.style.display  = 'none';
+        ahorroEl.style.display = 'none';
+      }
+
+      // Descripción detallada
+      document.getElementById('modalDesc').textContent = p.desc;
+
+      // Especificaciones técnicas
+      const specsHtml = p.specs.map(s => `
+        <div class="modal__spec">
+          <p class="modal__spec-nombre">${s.nombre}</p>
+          <p class="modal__spec-valor">${s.valor}</p>
+        </div>`).join('');
+      document.getElementById('modalSpecs').innerHTML = specsHtml;
+
+      // Selector de colores
+      const coloresHtml = p.colores.map((c, i) => `
+        <div class="modal__color-opcion ${i === 0 ? 'activo' : ''}" onclick="seleccionarColor(this)">
+          <div class="modal__color-circulo" style="background:${c.hex}"></div>
+          <span class="modal__color-nombre">${c.nombre}</span>
+        </div>`).join('');
+      document.getElementById('modalColores').innerHTML = coloresHtml;
+
+      // Miniaturas de color en el panel visual
+      const galeriaHtml = p.colores.map((c, i) => `
+        <div class="modal__thumb ${i === 0 ? 'activo' : ''}"
+             style="background:${c.hex}"
+             onclick="sincronizarColor(${i})"
+             title="${c.nombre}">
+        </div>`).join('');
+      document.getElementById('modalGaleria').innerHTML = galeriaHtml;
+
+      // Botón comprar
+      document.getElementById('modalBtnComprar').onclick = () => {
+        agregarCarrito(p.nombre);
+        cerrarModal();
+      };
+
+      // Mostrar overlay con animación
+      document.getElementById('modalOverlay').classList.add('abierto');
+      document.body.style.overflow = 'hidden';
+      // overflow: hidden en body → bloquea el scroll de fondo mientras
+      // el modal está abierto, evitando desplazamiento accidental
+    }
+
+    function cerrarModal() {
+      document.getElementById('modalOverlay').classList.remove('abierto');
+      document.body.style.overflow = '';
+    }
+
+    function cerrarModalFuera(e) {
+      // Cierra el modal solo si el clic fue en el overlay oscuro,
+      // no dentro del modal en sí
+      if (e.target === document.getElementById('modalOverlay')) cerrarModal();
+    }
+
+    // Selector de colores sincronizado entre miniaturas y opciones
+    function seleccionarColor(el) {
+      document.querySelectorAll('.modal__color-opcion').forEach(o => o.classList.remove('activo'));
+      el.classList.add('activo');
+      // Sincroniza la miniatura correspondiente
+      const idx = [...el.parentElement.children].indexOf(el);
+      sincronizarColor(idx);
+    }
+
+    function sincronizarColor(idx) {
+      document.querySelectorAll('.modal__thumb').forEach((t, i) => {
+        t.classList.toggle('activo', i === idx);
+      });
+      document.querySelectorAll('.modal__color-opcion').forEach((o, i) => {
+        o.classList.toggle('activo', i === idx);
+      });
+    }
+
+    // Favorito toggle
+    document.getElementById('modalBtnFav').addEventListener('click', function() {
+      this.classList.toggle('activo');
+      this.textContent = this.classList.contains('activo') ? '♥' : '♡';
+    });
+
+    /* ═══════════════════════════════════════════════════
+       CARRITO — contador y toast
+    ═══════════════════════════════════════════════════ */
+    let contadorCarrito = 0;
+
+    function agregarCarrito(nombre) {
+      contadorCarrito++;
+      // Actualiza el badge del carrito en la navbar
+      document.getElementById('carritoContador').textContent = contadorCarrito;
+
+      // Muestra toast de confirmación
+      const toast   = document.getElementById('toast');
+      const mensaje = document.getElementById('toastMensaje');
+      mensaje.textContent = `"${nombre}" agregado al carrito`;
+      toast.classList.add('visible');
+
+      // Oculta el toast después de 2.8 segundos
+      setTimeout(() => toast.classList.remove('visible'), 2800);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       SELECTORES DE COLOR EN TARJETAS
+    ═══════════════════════════════════════════════════ */
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', function(e) {
+        e.stopPropagation();
+        // Quita "seleccionado" de los hermanos y lo pone en el actual
+        this.closest('.tarjeta__colores-dots')
+          .querySelectorAll('.color-dot')
+          .forEach(d => d.classList.remove('seleccionado'));
+        this.classList.add('seleccionado');
+      });
+    });
+
+    /* ═══════════════════════════════════════════════════
+       NAVBAR — hamburguesa para móvil + tecla Escape
+    ═══════════════════════════════════════════════════ */
+    document.getElementById('navToggle').addEventListener('click', () => {
+      document.getElementById('nav').classList.toggle('nav--abierto');
+    });
+
+    // Cerrar modal con la tecla Escape
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') cerrarModal();
+    });
+
+  </script>
+</body>
+</html>
